@@ -117,7 +117,7 @@ table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text
    Unit data: the five original Void & Steel factions + Free Companies.
    All stats are first-pass placeholders from the design bible.
    ===================================================================== */
-const VERSION="0.2.0";
+const VERSION="0.3.0";
 const $=id=>document.getElementById(id);
 const d6=()=>1+(Math.random()*6|0);
 const rnd=n=>Math.random()*n|0;
@@ -176,6 +176,25 @@ const FACTIONS=[
   U("Gun-for-Hire","Line",5,2,4,5,1,1,[Wp("Rifle",8,1,0,{salvo:1})],[],55),
   U("Hired Walker","Walker",1,3,4,3,10,3,[Wp("Battle rifle",12,4,1,{band:[4,3,2]})],[],220)]}
 ];
+FACTIONS.splice(5,0,
+ {id:"vowguard",name:"Vowguard Orders",col:"#eef2f8",tag:"Gene-forged knights in heavy plate: few, elite, sworn to a foe.",units:[
+  U("Vow-Captain","Command",1,2,2,3,5,1,[Wp("Mag-pistol",4,2,1),Wp("Oathblade",0,4,2)],["Fearless"],130),
+  U("Vowguard Warrior","Line",5,2,3,3,2,1,[Wp("Mass rifle",8,2,1),Wp("Combat knife",0,1)],["Fearless"],150),
+  U("Oathkeeper","Support",1,2,3,3,4,1,[Wp("Mag-pistol",4,2,1),Wp("Reliquary maul",0,3,1,{shock:1})],["Fearless"],90),
+  U("Hunter","Support",5,3,3,4,1,1,[Wp("Hunter rifle",10,1,2)],["Stealth"],100),
+  U("Vow Lancer","Strike",5,4,3,3,2,1,[Wp("Mag-pistol",4,1,1),Wp("Rip-blade",0,3,0,{rending:1})],["Jump","Impact:1"],175),
+  U("Bastion Guard","Strike",5,2,3,2,3,1,[Wp("Mag-carbine",6,2,1),Wp("Siege fist",0,3,2,{lethal:2})],["Hardened","Counterblow"],225),
+  U("Ruin Team","Heavy",5,2,3,3,2,1,[Wp("Lance cannon",12,1,3,{lethal:2})],[],200),
+  U("Ancient Frame","Walker",1,3,3,2,10,3,[Wp("Rotary cannon",8,4,1),Wp("Siege fist",0,4,3,{lethal:2})],["Hardened","Fearless"],250)]});
+// Vowguard Orders: the faction's detachments. Each gives Vowguard heroes one skill,
+// and gives Vowguard enemies a twist when you fight that Order.
+const ORDERS={
+ bastion:{n:"Order of the Bastion",d:"The founding Order: steady lines that hold under fire.",skill:"brace",foe:"+1 Armor against shooting while they haven't moved.",etr:[]},
+ redvow:{n:"Red Vow",d:"Warriors who feed on the fight: every melee kill steels them.",skill:"thirst",foe:"Charge Impact 1.",etr:["Impact:1"]},
+ grave:{n:"Grave Wardens",d:"Grim, silent Order that never breaks and never yields ground.",skill:"unbroken",foe:"Fearless and Counterblow.",etr:["Fearless","Counterblow"]},
+ pilgrim:{n:"Pilgrim Blades",d:"A crusading Order that closes with the enemy at any cost.",skill:"vanguard",foe:"Charge Impact 1 and +2 Move.",etr:["Impact:1"],mv:2},
+ hunt:{n:"Hunt Vigil",d:"Specialist killers of monsters, machines and warlords.",skill:"purge",foe:"+1 Pierce with every weapon.",etr:[],pierce:1},
+ storm:{n:"Storm Riders",d:"Fast, savage outriders who strike and are gone.",skill:"outrider",foe:"+2 Move.",etr:[],mv:2}};
 const FAC=Object.fromEntries(FACTIONS.map(f=>[f.id,f]));
 function unitDef(fid,name){const f=FAC[fid];return f&&f.units.find(u=>u.n===name);}
 // Heroes are promoted Command, Strike or Support models (Size 1–2, not vehicles)
@@ -197,10 +216,16 @@ const SKILLS={
  regrow:{n:"Regrowth",d:"Ignore each wound on a 6."},
  mist:{n:"Mist Cloak",d:"Free, once per quest: mist fills a 2-hex radius within 8 hexes and blocks sight for 2 rounds."},
  phase:{n:"Phase Step",d:"Move through enemy models."},
- overwrite:{n:"Overwrite",d:"Free, once per quest: an enemy you can see within 12 hexes skips its next activation."}
+ overwrite:{n:"Overwrite",d:"Free, once per quest: an enemy you can see within 12 hexes skips its next activation."},
+ vow:{n:"Sworn Vow",d:"Free, once per round: swear a vow against an enemy you can see. Every hero gets +1 to hit it until the end of the round."},
+ thirst:{n:"Red Thirst",d:"Recover 1 Wound each time you destroy an enemy in melee."},
+ unbroken:{n:"Unbroken",d:"Never Pinned."},
+ vanguard:{n:"Vanguard",d:"+2 Move when charging, and your charges get Impact 1."},
+ purge:{n:"Purge",d:"+1 Pierce and +1 Lethal against Command, Heavy and Walker enemies."},
+ outrider:{n:"Outrider",d:"+2 Move."}
 };
 const GENERAL=["tough","marks","brawl","sprint","lucky","steady"];
-const FSKILL={meridian:["order","brace"],ashborn:["zeal","fury"],ironmarch:["repair","rivet"],thalassine:["regrow","mist"],choir:["phase","overwrite"],free:["lucky","marks"]};
+const FSKILL={meridian:["order","brace"],ashborn:["zeal","fury"],ironmarch:["repair","rivet"],thalassine:["regrow","mist"],choir:["phase","overwrite"],vowguard:["vow","brawl"],free:["lucky","marks"]};
 
 const GEAR={
  railc:{n:"Rail carbine",slot:"weapon",cost:30,w:Wp("Rail carbine",8,2,1)},
@@ -278,7 +303,7 @@ function saveRun(){saveJ(KEY_RUN,S);}
 /* ============================ HERO STATS ============================ */
 function bestW(list,ranged){const ws=list.filter(w=>ranged?w.r>0:w.r===0);
  return ws.sort((a,b)=>(b.a*(1+b.p))-(a.a*(1+a.p)))[0]||null;}
-function hasSk(h,s){return (h.skills||[]).includes(s);}
+function hasSk(h,s){return (h.skills||[]).includes(s)||(h.fid==="vowguard"&&ORDERS[h.order||"bastion"].skill===s);}
 function heroStats(h){const u=unitDef(h.fid,h.unit);
  const g=k=>h.gear&&h.gear[k]?GEAR[h.gear[k]]:null;
  const wg=g("weapon"),ag=g("armor");
@@ -287,7 +312,7 @@ function heroStats(h){const u=unitDef(h.fid,h.unit);
  if(!rw)rw=PISTOL; if(!mw)mw=FISTS;
  const nTough=(h.skills||[]).filter(s=>s==="tough").length;
  return {sk:u.sk,ar:clamp(u.ar-((ag&&ag.ar)||0),2,6),wMax:Math.max(2,u.w+4+nTough-((h.inj&&h.inj.w)||0)),
-   mv:Math.max(2,u.mv*QS+(hasSk(h,"sprint")?2:0)+((ag&&ag.mv)||0)-2*((h.inj&&h.inj.mv)||0)),
+   mv:Math.max(2,u.mv*QS+(hasSk(h,"sprint")?2:0)+(hasSk(h,"outrider")?2:0)+((ag&&ag.mv)||0)-2*((h.inj&&h.inj.mv)||0)),
    grit:clamp(u.sk-(hasSk(h,"steady")?1:0),2,6),rw,mw,tr:u.tr.slice().concat(ag&&ag.tr&&!u.tr.includes(ag.tr)?[ag.tr]:[]),ward:(ag&&ag.ward)||0,regen:!!(ag&&ag.regen),role:u.role};}
 function heroName(h){return h.name;}
 function wLine(w){if(!w)return "—";const b=[];b.push(w.r>0?("Range "+w.r*QS):"Melee");b.push("A"+(w.band?w.band.join("/"):w.a));
@@ -431,23 +456,26 @@ function strike(a,d,w,o){
    if(a.isHero&&a.gear&&a.gear.kit==="optics")need--;}
  if(a.pinned)need++;
  if(a.order){need--;a.order=false;}
+ if(a.isHero&&S.vowMark&&S.vowMark===d.id)need--;
  need=clamp(need,2,6);
  let A=w.auto?1:attacksAt(w,dq);
  if(!melee&&w.salvo&&!a.moved)A++;
  if(melee&&a.isHero&&hasSk(a,"brawl"))A++;
  if(melee&&a.isHero&&hasSk(a,"fury")&&a.w*2<=a.wMax)A+=2;
  const hits=[];
- if(melee&&o.charge){const imp=trv(a,"Impact");for(let i=0;i<imp;i++)hits.push({imp:1});}
+ if(melee&&o.charge){const imp=trv(a,"Impact")+(a.isHero&&hasSk(a,"vanguard")?1:0);for(let i=0;i<imp;i++)hits.push({imp:1});}
  const rolls=[];
  for(let i=0;i<A;i++){
    if(w.auto){hits.push({});rolls.push("✓");continue;}
    let x=d6();if(melee&&x===1&&a.isHero&&hasSk(a,"zeal"))x=d6();rolls.push(x);
    if(x===1)continue;
    if(x===6||x>=need){const n=w.burst||1;for(let j=0;j<n;j++)hits.push({rend:x===6&&!!w.rending});}}
- let p=w.p||0;if(!melee&&a.isHero&&hasSk(a,"rivet"))p++;
+ let p=(w.p||0)+(a.pierceUp||0);if(!melee&&a.isHero&&hasSk(a,"rivet"))p++;
+ const purge=a.isHero&&hasSk(a,"purge")&&["Command","Heavy","Walker"].includes(d.role);if(purge)p++;
  if(hasTr(d,"Hardened")&&p===1)p=0;
  let bneed=d.ar+p;if(!melee&&d.isHero&&hasSk(d,"brace")&&!d.moved)bneed--;
- let wounds=0,blocked=0;const lethal=w.lethal||1;
+ if(!melee&&!d.isHero&&d.brace&&!d.moved)bneed--;
+ let wounds=0,blocked=0;const lethal=(w.lethal||1)+(purge?1:0);
  for(const h of hits){
    if(h.rend){wounds+=lethal;continue;}
    let x=d6();let ok=x!==1&&bneed<=6&&x>=bneed;
@@ -466,7 +494,8 @@ function strike(a,d,w,o){
  if(wounds>0)applyWounds(d,wounds,a);
  if(wasAlive&&d.w<=0)line+=d.isHero?" — DOWN!":" — destroyed";
  log(line,a.isHero?"":"th");
- if(w.shock&&hits.length&&d.w>0&&!d.pinned){let x=d6();let pass=x!==1&&x>=d.grit;
+ if(melee&&a.isHero&&wasAlive&&d.w<=0&&hasSk(a,"thirst")&&a.w<a.wMax){a.w++;log(`  ${a.name}'s Red Thirst restores 1 Wound`,"gd");}
+ if(w.shock&&hits.length&&d.w>0&&!d.pinned&&!(d.isHero&&hasSk(d,"unbroken"))){let x=d6();let pass=x!==1&&x>=d.grit;
    if(!pass&&hasTr(d,"Fearless"))pass=(x=d6())!==1&&x>=d.grit;
    if(!pass){d.pinned=true;log(`  ${d.name} is Pinned (−1 to hit, no Rush)`);}}
  LAST=`${a.name} → ${d.name}: ${hits.length} hit${hits.length!==1?"s":""}, ${wounds} wound${wounds!==1?"s":""}${(wasAlive&&d.w<=0)?(d.isHero?" — DOWN!":" — destroyed"):""}`;
@@ -517,13 +546,14 @@ function newQuest(opts){
    obj:{done:false,planted:false,countdown:0,carrier:null,hold:0},found:{renown:0,gear:[]},maxRound:SIZES[opts.size].rounds+((opts.mods&&opts.mods.rounds)||0),result:null,enemyIdx:0,
    camp:opts.camp||null,mods:opts.mods||{}};
  S.deck=buildDeck();
+ if(S.fac==="vowguard")S.eorder=opts.eorder||pick(Object.keys(ORDERS));
  const party=opts.heroes.map(hid=>C.heroes.find(h=>h.hid===hid));
  const R=site.regions[site.entry];
  const spots=[];for(let r=R.y0;r<R.y0+R.h;r++)for(let c=R.x0;c<R.x0+R.w;c++)if(site.reg[r*site.Wd+c]===R.id&&!site.feat[K(c,r)])spots.push([c,r]);
  spots.sort((a,b)=>(a[1]-b[1])||(a[0]-b[0]));
  const mid=spots.length>>1;
  party.forEach((h,i)=>{const st=heroStats(h);const p=spots[(mid+i*2)%spots.length];
-   S.heroes.push({isHero:1,hid:h.hid,name:h.name,fid:h.fid,unit:h.unit,lvl:h.lvl,skills:h.skills.slice(),gear:Object.assign({},h.gear),
+   S.heroes.push({isHero:1,hid:h.hid,name:h.name,fid:h.fid,order:h.order||null,unit:h.unit,lvl:h.lvl,skills:h.skills.slice(),gear:Object.assign({},h.gear),
      c:p[0],r:p[1],w:st.wMax,wMax:st.wMax,sk:st.sk,ar:st.ar,mv:st.mv,grit:st.grit,rw:st.rw,mw:st.mw,tr:st.tr,ward:st.ward,regen:st.regen,
      uses:{medkit:(h.gear.kit==="medkit"?1:h.gear.kit==="nanokit"?2:0)+(S.mods.supply?1:0),grenade:h.gear.kit==="grenade"?2:0,stim:(h.gear.kit==="stim"?1:0)+(S.mods.supply?1:0),breach:h.gear.kit==="breach"?1:0,mist:hasSk(h,"mist")?1:0,overwrite:hasSk(h,"overwrite")?1:0},
      moved:false,acted:false,done:false,down:false,pinned:false,kills:0,xp:0,carry:null,downs:0});});
@@ -532,6 +562,7 @@ function newQuest(opts){
  log(`${THEMES[S.theme].n} — ${OBJ[S.objKey].n}. Enemy: ${FAC[S.fac].name}. ${DIFF[S.diff].n}.`,"rd");
  if(S.mods.supply)log("Resupplied: every hero carries an extra medkit and a stim.","gd");
  if(S.mods.iv)log("Intel: the threat timer runs one round slower this mission.","gd");
+ if(S.eorder)log(`They fight as the ${ORDERS[S.eorder].n}: ${ORDERS[S.eorder].foe}`,"th");
  log(OBJ[S.objKey].d);
  log(`— Round 1 — Heroes act`,"rd");
  saveRun();}
@@ -578,6 +609,9 @@ function spawnGroup(units,stance,regionId,mode,anchor,fresh){const cands=spawnCa
    S.enemies.push({id:num,name:`${u.n} ${num}`,uname:u.n,role:u.role,c:spot.c,r:spot.r,w:u.w,wMax:u.w,sk:u.sk,ar:u.ar,grit:u.sk,
      mv:Math.max(2,u.mv*QS),rw:ranged,mw:melee||Wp("Rifle butt",0,1),tr:u.tr.slice(),stance,anchor:anchor||[spot.c,spot.r],
      ppm:u.ppm,pinned:false,skip:false,fresh:!!fresh});
+   if(S.fac==="vowguard"&&S.eorder){const O=ORDERS[S.eorder],e=S.enemies[S.enemies.length-1];
+     for(const t of O.etr){const k=t.split(":")[0];if(!hasTr(e,k))e.tr.push(t);}
+     if(O.mv)e.mv+=O.mv;if(O.pierce)e.pierceUp=O.pierce;if(S.eorder==="bastion")e.brace=1;}
    n++;}
  return n;}
 function budget(w){return Math.round((16+5*partyLevel())*DIFF[S.diff].m*((S.mods&&S.mods.mult)||1)*(w||1));}
@@ -750,7 +784,8 @@ function endRound(){
  if(S.timer>=threatInterval()){S.timer=0;log("Threat timer — something stirs.","th");threat("timer",null);}
  S.round++;
  if(S.round>S.maxRound){endQuest(false,`Out of time after ${S.maxRound} rounds — the team pulls out.`);return;}
- for(const h of S.heroes){h.moved=h.acted=h.done=false;h.stimmed=false;h.repairUsed=false;h.orderUsed=false;}
+ for(const h of S.heroes){h.moved=h.acted=h.done=false;h.stimmed=false;h.repairUsed=false;h.orderUsed=false;h.vowUsed=false;}
+ S.vowMark=null;
  for(const e of S.enemies)e.moved=false;
  S.phase="hero";
  log(`— Round ${S.round} — Heroes act`,"rd");
@@ -788,7 +823,7 @@ function endQuest(win,why){if(S.phase==="over")return;GEN++;S.phase="over";
  if(S.camp)campResolve(win,res);
  S.result=res;log(win?`VICTORY — ${why}`:`DEFEAT — ${why}`,"rd");
  saveCo();saveRun();renderQuest();setTimeout(()=>showDebrief(),600);}
-function skillChoices(h){const own=new Set(h.skills);
+function skillChoices(h){const own=new Set(h.skills.concat(h.fid==="vowguard"?[ORDERS[h.order||"bastion"].skill]:[]));
  const pool=FSKILL[h.fid].concat(GENERAL).filter((s,i,a)=>a.indexOf(s)===i&&(s==="tough"||!own.has(s)));
  const fs=pool.filter(s=>FSKILL[h.fid].includes(s));
  const out=[];if(fs.length)out.push(pick(fs));
@@ -844,7 +879,8 @@ function renderBoard(){const M=S.site,m=4,Wu=M.Wd*DX+F/2+2*m,Hu=M.Ht*DY+Hh/2+2*m
    s+=`<text x="${cx}" y="${cy+0.6}" font-size="4.4" text-anchor="middle" fill="#fff" font-weight="800" font-family="var(--disp)" pointer-events="none">${letter}</text>`;
    s+=`<text x="${cx}" y="${cy+4.6}" font-size="2.3" text-anchor="middle" fill="#fff" pointer-events="none">${e.id}</text>`;
    s+=pips(cx,cy-5.2,e.w,e.wMax,"#ffd9d4");
-   if(e.pinned)s+=`<text x="${cx+4}" y="${cy-2.4}" font-size="3" fill="#fff" pointer-events="none">⊘</text>`;}
+   if(e.pinned)s+=`<text x="${cx+4}" y="${cy-2.4}" font-size="3" fill="#fff" pointer-events="none">⊘</text>`;
+   if(S.vowMark===e.id)s+=`<polygon points="${hexPts(cx,cy,Sr*1.02)}" fill="none" stroke="${col.gold}" stroke-width=".9" pointer-events="none"/><text x="${cx-4.6}" y="${cy-2.2}" font-size="3.6" fill="${col.gold}" pointer-events="none">✠</text>`;}
  // heroes
  for(const x of liveHeroes()){const [cx,cy]=ctr(x.c,x.r);const sel=h&&h.hid===x.hid;
    s+=`<circle cx="${cx}" cy="${cy}" r="4.3" fill="${FAC[x.fid].col}" fill-opacity="${x.done&&S.phase==="hero"?0.5:1}" stroke="${sel?"#fff":"#0009"}" stroke-width="${sel?1.3:.5}" pointer-events="none"/>`;
@@ -888,7 +924,7 @@ function renderQuest(){if(!S)return;
  side+=`<details ${UI.showLog===false?"":"open"}><summary>Log</summary><div class="log" id="log">${S.log.slice(-80).map(([t,c])=>`<div class="${c}">${esc(t)}</div>`).join("")}</div></details>`;
  side+=`<div class="row"><button class="sec mini" data-act="menu">☰ Menu</button><button class="sec mini" data-act="rules">Rules</button><button class="sec mini" data-act="speed">Speed: ${({250:"Fast",450:"Normal",800:"Slow"})[speedMs()]||"Normal"}</button></div>`;
  $("screen").innerHTML=`<div class="wrap" style="max-width:none"><div class="qgrid"><div>
-   <div class="qhud">${S.camp?`<span class="chip g">Mission ${S.camp.ch+1}/${S.camp.k}</span><b>${esc(S.camp.title)}</b>`:""}<b>${esc(THEMES[S.theme].n)}</b><span class="muted">${esc(OBJ[S.objKey].n)} · vs ${esc(FAC[S.fac].name)} · ${DIFF[S.diff].n}</span></div>
+   <div class="qhud">${S.camp?`<span class="chip g">Mission ${S.camp.ch+1}/${S.camp.k}</span><b>${esc(S.camp.title)}</b>`:""}<b>${esc(THEMES[S.theme].n)}</b><span class="muted">${esc(OBJ[S.objKey].n)} · vs ${esc(FAC[S.fac].name)}${S.eorder?` (${esc(ORDERS[S.eorder].n)})`:""} · ${DIFF[S.diff].n}</span></div>
    <div class="banner" id="banner">${esc(LAST||"Tap a hero, then a blue hex to move (amber = rush). Red-ringed enemies can be charged.")}</div>
    <div class="boardbox" id="boardbox">${renderBoard()}</div>
    <div class="zoomrow"><span class="small muted">Zoom</span><button class="sec mini" data-act="zoom" data-arg="0.8">－</button><button class="sec mini" data-act="zoom" data-arg="1">1×</button><button class="sec mini" data-act="zoom" data-arg="1.25">＋</button>
@@ -907,6 +943,7 @@ function promptText(){const h=selHero();
  if(UI.mode==="order")return "Tap the ally to receive the order (+1 to hit next attack).";
  if(UI.mode==="mist")return "Tap a hex within 8 to fill with mist.";
  if(UI.mode==="overwrite")return "Tap the enemy to overwrite.";
+ if(UI.mode==="vow")return "Tap the enemy to swear your vow against.";
  if(h.down)return `${h.name} is down — an adjacent hero can Revive them.`;
  if(h.done)return `${h.name} has finished. Pick another hero.`;
  if(!h.moved&&!h.acted)return `${h.name}: move (blue), rush (amber), charge (red ring), or pick an action.`;
@@ -930,6 +967,7 @@ function actionButtons(){let b="";const h=selHero();
      if(hasSk(h,"repair")&&!h.repairUsed)b+=`<button class="sec" data-act="repair">Field repair</button>`;}
    if(h.uses.stim>0&&!h.moved)b+=`<button class="sec" data-act="stim">Stim (+4 Mv)</button>`;
    if(hasSk(h,"order")&&!h.orderUsed)b+=`<button class="sec" data-act="order">Focus order</button>`;
+   if(hasSk(h,"vow")&&!h.vowUsed&&!S.vowMark)b+=`<button class="sec" data-act="vow">Sworn vow</button>`;
    if(h.uses.mist>0)b+=`<button class="sec" data-act="mist">Mist cloak</button>`;
    if(h.uses.overwrite>0)b+=`<button class="sec" data-act="overwrite">Overwrite</button>`;
    b+=`<button class="sec" data-act="done">Done</button>`;}
@@ -948,6 +986,7 @@ function onHex(c,r){if(!S||S.phase!=="hero")return;const h=selHero();const u=uni
      if(UI.healWhat==="medkit")h.uses.medkit--;else h.repairUsed=true;h.acted=true;LAST=`${t.name} recovers ${t.w-before} Wounds.`;afterHeroAction(h);return;}
    if(m==="order"){t.order=true;h.orderUsed=true;log(`${h.name} orders ${t.name}: +1 to hit on the next attack.`,"gd");afterHeroAction(h);return;}
    if(m==="mist"){S.mist.push({c,r,left:2});h.uses.mist--;log(`${h.name} calls up the mist.`,"gd");afterHeroAction(h);return;}
+   if(m==="vow"){S.vowMark=t.id;h.vowUsed=true;log(`${h.name} swears a vow against ${t.name}: every hero gets +1 to hit it this round.`,"gd");afterHeroAction(h);return;}
    if(m==="overwrite"){t.skip=true;h.uses.overwrite--;log(`${h.name} overwrites ${t.name}: it skips its next activation.`,"gd");afterHeroAction(h);return;}
    return;}
  if(u&&u.isHero){if(!h||h.hid!==u.hid)selectHero(u.hid);return;}
@@ -996,13 +1035,14 @@ function heroCard(h,opts){opts=opts||{};const st=heroStats(h);const f=FAC[h.fid]
      <option value="">— none —</option>${cur?`<option value="${cur}" selected>${esc(GEAR[cur].n)}</option>`:""}${opts2.filter(k=>k!==cur).map(k=>`<option value="${k}">${esc(GEAR[k].n)}</option>`).join("")}</select></div>`;}
  return `<div class="card hero">
   <div class="row" style="justify-content:space-between"><span class="nm"><span class="dot" style="background:${f.col}"></span>${esc(h.name)}</span><span class="chip g">Level ${h.lvl}</span></div>
-  <div class="stat">${esc(h.unit)} · ${esc(f.name)}${h.out?` · <span style="color:var(--red)">recovering (sits out ${h.out} quest)</span>`:""}</div>
+  <div class="stat">${esc(h.unit)} · ${esc(f.name)}${h.fid==="vowguard"?` · <b>${esc(ORDERS[h.order||"bastion"].n)}</b>`:""}${h.out?` · <span style="color:var(--red)">recovering (sits out ${h.out} quest)</span>`:""}</div>
   <table class="st"><tr><th>Mv</th><th>Sk</th><th>Ar</th><th>W</th><th>Grit</th></tr><tr><td>${st.mv}</td><td>${st.sk}+</td><td>${st.ar}+</td><td>${st.wMax}</td><td>${st.grit}+</td></tr></table>
   <div class="small">${wLine(st.rw)}<br>${wLine(st.mw)}</div>
-  <div>${h.skills.map(s=>`<span class="chip v" title="${esc(SKILLS[s].d)}">${esc(SKILLS[s].n)}</span>`).join("")}${st.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}${(h.inj.w||h.inj.mv)?`<span class="chip r">${h.inj.w?"Old wound ×"+h.inj.w:""}${h.inj.w&&h.inj.mv?", ":""}${h.inj.mv?"Bad leg ×"+h.inj.mv:""}</span>`:""}</div>
+  <div>${h.skills.concat(h.fid==="vowguard"?[ORDERS[h.order||"bastion"].skill]:[]).filter((x,i,a)=>a.indexOf(x)===i).map(s=>`<span class="chip v" title="${esc(SKILLS[s].d)}">${esc(SKILLS[s].n)}</span>`).join("")}${st.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}${(h.inj.w||h.inj.mv)?`<span class="chip r">${h.inj.w?"Old wound ×"+h.inj.w:""}${h.inj.w&&h.inj.mv?", ":""}${h.inj.mv?"Bad leg ×"+h.inj.mv:""}</span>`:""}</div>
   <div class="small muted">XP ${h.xp}${nxt?` / ${nxt} for level ${h.lvl+1}`:" (max level)"} · ${h.kills} kills · ${h.quests} quests</div>
   <div class="bar"><i style="width:${pct}%"></i></div>
   ${h.pending.length?`<div class="card" style="background:var(--panel2);padding:10px;border-color:var(--gold)"><b>Level up — pick a skill</b><div class="row" style="margin-top:6px">${h.pending[0].map(s=>`<button class="mini gold" data-act="learn" data-arg="${h.hid}:${s}" title="${esc(SKILLS[s].d)}">${esc(SKILLS[s].n)}</button>`).join("")}</div><div class="small muted" style="margin-top:4px">${h.pending[0].map(s=>`<b>${esc(SKILLS[s].n)}</b>: ${esc(SKILLS[s].d)}`).join("<br>")}</div></div>`:""}
+  ${h.fid==="vowguard"&&!opts.noGear?`<div class="row small" style="gap:6px"><span style="width:52px" class="muted">order</span><select data-act="setorder" data-arg="${h.hid}" style="flex:1;min-height:36px;font-size:13.5px;padding:5px 8px">${Object.keys(ORDERS).map(k=>`<option value="${k}" ${k===(h.order||"bastion")?"selected":""}>${esc(ORDERS[k].n)} — ${esc(SKILLS[ORDERS[k].skill].n)}</option>`).join("")}</select></div><div class="small muted">${esc(ORDERS[h.order||"bastion"].d)} Order skill: ${esc(SKILLS[ORDERS[h.order||"bastion"].skill].d)}</div>`:""}
   ${opts.noGear?"":`<div style="margin-top:4px">${g}</div><div class="row" style="justify-content:flex-end"><button class="mini warn" data-act="dismiss" data-arg="${h.hid}">Dismiss</button></div>`}
  </div>`;}
 function renderCompany(){
@@ -1033,10 +1073,11 @@ function renderFound(){const chosen=UI.found||(UI.found=[]);
    return `<div class="card pick ${on?"on":""} ${!on&&chosen.length>=4?"off":""}" data-act="foundpick" data-arg="${i}"><div class="row" style="justify-content:space-between"><b><span class="dot" style="background:${f.col}"></span>${esc(u.n)}</b><span class="chip">${esc(u.role)}</span></div>
    <div class="stat">${esc(f.name)}</div><div class="small">Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+ · W ${st.wMax}</div><div class="small muted">${wLine(st.rw)}<br>${wLine(st.mw)}</div>
    <div><span class="chip v">${esc(SKILLS[FSKILL[p.fid][0]].n)}</span>${u.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}</div></div>`;}).join("");
- $("screen").innerHTML=`<div class="wrap"><h2>Found your company</h2><div class="sub">Name your company and pick up to four starting heroes (at least two). Mixing factions is fine — this is a mercenary outfit. Each hero starts with their faction's signature skill.</div>
+ $("screen").innerHTML=`<div class="wrap"><h2>Found your company</h2><div class="sub">Name your company and pick up to four starting heroes (at least two). Mixing factions is fine — this is a mercenary outfit. Each hero starts with their faction's signature skill. Vowguard heroes also pick an Order on the company screen.</div>
  <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><label class="f">Company name</label><input id="coname" value="${esc(UI.coname||"The Black Bunny Irregulars")}" style="width:100%"></div>
  <button class="gold" data-act="found" ${chosen.length>=2?"":"disabled"} style="align-self:flex-end">Found company (${chosen.length}/4) ▶</button></div>
  <div class="grid g3">${cards}</div>
+ <div class="small muted" style="margin-top:10px"><b>Vowguard Orders:</b> ${Object.values(ORDERS).map(o=>`${esc(o.n)} (${esc(SKILLS[o.skill].n)})`).join(" · ")}</div>
  ${FACTIONS.map(f=>`<div class="small muted" style="margin-top:6px"><span class="dot" style="background:${f.col}"></span><b>${esc(f.name)}</b> — ${esc(f.tag)} Signature skills: ${FSKILL[f.id].map(s=>esc(SKILLS[s].n)+" ("+esc(SKILLS[s].d)+")").join("; ")}</div>`).join("")}
  <details><summary>Restore a backup instead</summary><div class="rules"><label class="sec mini" style="display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:8px;padding:6px 11px;color:var(--accent);font-family:var(--disp);font-weight:700;min-height:36px;cursor:pointer">Import backup (.json)<input type="file" id="importf" accept=".json,application/json" style="display:none"></label></div></details></div>`;
  const imp=$("importf");if(imp)imp.onchange=importBackup;}
@@ -1168,8 +1209,8 @@ let SCREEN="";
 function go(scr){SCREEN=scr;closeModal();window.scrollTo(0,0);
  if(scr==="found")renderFound();else if(scr==="company")renderCompany();else if(scr==="setup")renderSetup();else if(scr==="recruit")renderRecruit();
  else if(scr==="quest"){renderQuest();const h=selHero()||liveHeroes()[0];if(h)scrollToUnit(h);if(S.phase==="enemy")runEnemyPhase();}}
-function newHero(p){const used=new Set(C.heroes.map(h=>h.name));const name=pick(CALLSIGNS.filter(n=>!used.has(n)))||("Hero "+C.nextHid);
- return {hid:"h"+(C.nextHid++),name,fid:p.fid,unit:p.unit,lvl:1,xp:0,skills:[FSKILL[p.fid][0]],gear:{weapon:null,armor:null,kit:null},inj:{w:0,mv:0},out:0,kills:0,quests:0,pending:[]};}
+function newHero(p,order){const used=new Set(C.heroes.map(h=>h.name));const name=pick(CALLSIGNS.filter(n=>!used.has(n)))||("Hero "+C.nextHid);
+ return {hid:"h"+(C.nextHid++),name,fid:p.fid,unit:p.unit,lvl:1,xp:0,skills:[FSKILL[p.fid][0]],gear:{weapon:null,armor:null,kit:null},inj:{w:0,mv:0},out:0,kills:0,quests:0,pending:[],order:p.fid==="vowguard"?(order||"bastion"):null};}
 const ACT={
  foundpick(a){a=+a;const c=UI.found||(UI.found=[]);const i=c.indexOf(a);if(i>=0)c.splice(i,1);else if(c.length<4)c.push(a);UI.coname=($("coname")||{}).value;renderFound();},
  found(){const nm=(($("coname")||{}).value||"").trim()||"The Black Bunny Irregulars";
@@ -1203,6 +1244,7 @@ const ACT={
  medkit(){const h=selHero();UI.mode="heal";UI.healAmt=3;UI.healWhat="medkit";UI.targets=liveHeroes().filter(x=>du(h,x)<=1&&x.w<x.wMax);if(!UI.targets.length){UI.mode=null;toast("Nobody nearby is wounded.");}renderQuest();},
  repair(){const h=selHero();UI.mode="heal";UI.healAmt=2;UI.healWhat="repair";UI.targets=liveHeroes().filter(x=>du(h,x)<=1&&x.w<x.wMax);if(!UI.targets.length){UI.mode=null;toast("Nobody nearby is wounded.");}renderQuest();},
  stim(){const h=selHero();h.uses.stim--;h.stimmed=true;log(`${h.name} hits a stim: +4 Move this round.`,"gd");computeUI();saveRun();renderQuest();},
+ vow(){const h=selHero();UI.mode="vow";UI.targets=liveEnemies().filter(e=>losU(h,e));if(!UI.targets.length){UI.mode=null;toast("No enemy in sight.");}renderQuest();},
  order(){const h=selHero();UI.mode="order";UI.targets=liveHeroes().filter(x=>x!==h&&du(h,x)<=6);if(!UI.targets.length){UI.mode=null;toast("No ally within 6 hexes.");}renderQuest();},
  mist(){const h=selHero();UI.mode="mist";UI.targets=[];const M=S.site;for(let r=0;r<M.Ht;r++)for(let c=0;c<M.Wd;c++)if(isRevealed(c,r)&&dist(c,r,h.c,h.r)<=8&&passable(c,r))UI.targets.push({c,r,key:K(c,r)});renderQuest();},
  overwrite(){const h=selHero();UI.mode="overwrite";UI.targets=liveEnemies().filter(e=>du(h,e)<=12&&losU(h,e));if(!UI.targets.length){UI.mode=null;toast("No enemy in sight within 12.");}renderQuest();},
@@ -1234,6 +1276,7 @@ const ACT={
    if(v){const i=C.armory.indexOf(v);if(i>=0){C.armory.splice(i,1);h.gear[slot]=v;}}
    saveCo();renderCompany();},
  export(){exportBackup();},
+ setorder(a,el){const h=C.heroes.find(x=>x.hid===a);if(!h)return;h.order=el.value;saveCo();renderCompany();},
  campstart(){const run=loadJ(KEY_RUN);campStart($("cpfac").value,$("cplen").value,$("cpdiff").value);renderCompany();},
  camplaunch(a){UI.setup={camp:+a,heroes:C.heroes.filter(h=>!h.out&&!h.pending.length).slice(0,4).map(h=>h.hid)};go("setup");},
  campquit(){ask("Abandon this campaign? Your heroes, gear and Renown stay; only the campaign progress is lost.","Abandon campaign",()=>{C.camp=null;saveCo();renderCompany();});},
