@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Void &amp; Steel — Quest</title>
+<meta name="theme-color" content="#0f141b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="V&amp;S Quest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+ --bg:#0f141b; --panel:#18202b; --panel2:#1f2936; --ink:#e7edf4; --muted:#93a2b3; --line:#2c3847;
+ --accent:#6ea3dd; --gold:#d9b24a; --red:#e07a6f; --green:#7cc47a; --amber:#e0a44a; --violet:#9a90e0;
+ --floor:#3a4c62; --corr:#30404f; --air:#2a5866; --wall:#07090d; --dark:#161c25; --cover:#4f6b45; --block:#5c636d; --vent:#8a4a22;
+ --disp:"Avenir Next Condensed","DIN Alternate","Arial Narrow",system-ui,sans-serif; --body:-apple-system,system-ui,"Segoe UI",Roboto,Arial,sans-serif; --mono:ui-monospace,Menlo,monospace;
+ color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.4}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{font-family:var(--disp);font-size:20px;letter-spacing:1px;margin:0;font-weight:800}
+.top h1 span{color:var(--gold)}
+.top .sp{flex:1}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted)}
+.pill.ok{color:var(--green);border-color:var(--green)}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 16px 40px}
+h2{font-family:var(--disp);font-size:19px;margin:6px 0 10px;letter-spacing:.5px}
+h3{font-family:var(--disp);font-size:13px;margin:16px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+button{font-family:var(--disp);font-weight:700;letter-spacing:.3px;border:1px solid var(--accent);background:var(--accent);color:#0b1520;border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer;min-height:44px}
+button.sec{background:transparent;color:var(--accent)}
+button.gold{background:var(--gold);border-color:var(--gold)}
+button.warn{background:transparent;color:var(--red);border-color:var(--red)}
+button.mini{min-height:36px;padding:6px 11px;font-size:13.5px;border-radius:8px}
+button:disabled{opacity:.35;cursor:default}
+select,input{font-family:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);min-height:42px}
+label.f{display:block;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.4px;margin:0 0 4px;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.hero{display:flex;flex-direction:column;gap:6px}
+.hero .nm{font-family:var(--disp);font-size:17px;font-weight:800}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:0}
+.stat{font-size:12.5px;color:var(--muted)}
+.chip{display:inline-block;font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin:2px 3px 0 0;color:var(--ink)}
+.chip.g{border-color:var(--gold);color:var(--gold)}
+.chip.r{border-color:var(--red);color:var(--red)}
+.chip.v{border-color:var(--violet);color:var(--violet)}
+.bar{height:7px;background:var(--bg);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--gold)}
+.pick{border:2px solid var(--line);cursor:pointer}
+.pick.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.pick.off{opacity:.45;cursor:default}
+/* quest screen */
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media (max-width:900px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+.boardbox{width:100%;height:calc(100vh - 170px);min-height:420px;overflow:auto;border-radius:12px;background:var(--wall);border:1px solid var(--line);-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+@media (max-width:900px){.boardbox{height:60vh}}
+svg.board{display:block}
+.qhud{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:13px}
+.qhud b{font-family:var(--disp);font-size:16px}
+.banner{font-size:13px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:9px;padding:7px 10px;margin-bottom:8px;min-height:36px}
+.side{display:flex;flex-direction:column;gap:10px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer}
+.pc.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.pc.done{opacity:.6}
+.pc.down{opacity:.5;border-style:dashed}
+.pc .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pc .t b{font-family:var(--disp);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{flex:1 1 calc(50% - 6px)}
+.prompt{font-weight:700;color:var(--gold);font-size:13.5px;min-height:1.2em}
+.log{max-height:220px;overflow:auto;font-family:var(--mono);font-size:11.5px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px}
+.log div{padding:2px 0;border-bottom:1px solid var(--line)}
+.log .rd{color:var(--gold);font-weight:700}
+.log .th{color:var(--red)}
+.log .gd{color:var(--green)}
+.zoomrow{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+details{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-top:12px}
+summary{cursor:pointer;padding:11px 14px;font-family:var(--disp);font-weight:700;color:var(--accent)}
+.rules{padding:0 16px 12px;font-size:13.5px}
+.rules li{margin:3px 0}
+.overlay{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.overlay .card{max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.card.threat{border-color:var(--red);border-width:2px}
+table.st{border-collapse:collapse;font-size:12.5px;width:100%}
+table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.portrait{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>VOID &amp; STEEL <span>QUEST</span></h1>
+ <span class="sp"></span>
+ <span class="pill" id="netpill">—</span>
+</header>
+<div id="screen"></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Void & Steel — Quest mode. Black Bunny Studios.
+   Solo / co-op hero game: explore a site room by room while a threat deck
+   and a rule-based AI run the enemy. Runs fully offline; all saves live on
+   this device (localStorage), with JSON export/import as a backup.
+   Unit data: the five original Void & Steel factions + Free Companies.
+   All stats are first-pass placeholders from the design bible.
+   ===================================================================== */
+const VERSION="0.2.0";
+const $=id=>document.getElementById(id);
+const d6=()=>1+(Math.random()*6|0);
+const rnd=n=>Math.random()*n|0;
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const K=(c,r)=>c+","+r;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ============================ DATA ============================ */
+const QS=2;               // quest scale: 1 battle hex = 2 quest hexes (move and range)
+function Wp(n,r,a,p,x){return Object.assign({n,r,a,p:p||0},x||{});}
+function U(n,role,models,mv,sk,ar,w,sz,wp,tr,pts){return {n,role,models,mv,sk,ar,w,sz,wp,tr:tr||[],pts,ppm:Math.max(5,Math.round(pts/models))};}
+const FACTIONS=[
+ {id:"meridian",name:"Meridian Compact",col:"#5a9be0",tag:"Disciplined colonial soldiers who win by coordination.",units:[
+  U("Marshal","Command",1,2,3,4,3,1,[Wp("Sidearm",4,2),Wp("Blade",0,3)],["Fearless"],70),
+  U("Line Trooper","Line",10,2,4,5,1,1,[Wp("Carbine",8,1,0,{salvo:1})],[],100),
+  U("Pathfinder","Support",5,2,4,5,1,1,[Wp("Long rifle",10,1,1)],["Stealth"],75),
+  U("Breacher","Strike",5,2,3,4,2,1,[Wp("Scattergun",3,2,0,{shock:1})],["Counterblow"],90),
+  U("Combat Drone","Support",3,4,4,5,1,1,[Wp("Light gun",6,2)],["Flight"],60),
+  U("Mortar Crew","Heavy",3,1,4,5,2,2,[Wp("Mortar",12,1,0,{burst:3,indirect:1})],[],95),
+  U("Bastion Walker","Walker",1,3,4,3,10,3,[Wp("Rail lance",12,4,3,{lethal:2,band:[4,4,3]}),Wp("Stomp",0,2,1)],["Hardened"],230)]},
+ {id:"ashborn",name:"Ashborn Covenant",col:"#e0784a",tag:"Fire-worshipping zealots who grow angrier as they die.",units:[
+  U("Cinder Prelate","Command",1,2,3,4,3,1,[Wp("Censer flail",0,4,0)],["Fearless"],75),
+  U("Penitent","Line",10,2,5,6,1,1,[Wp("Cudgel",0,1)],["Impact:1"],60),
+  U("Torchbearer","Support",5,2,4,5,1,1,[Wp("Flamer",2,3,0,{incendiary:1})],[],80),
+  U("Flagellant","Strike",5,3,4,5,2,1,[Wp("Chain-blades",0,3,0,{rending:1})],["Fearless","Counterblow"],95),
+  U("Ashen Lancer","Strike",3,5,4,4,3,2,[Wp("Lance",0,2,2)],["Impact:2"],110),
+  U("Anointed Brute","Heavy",1,2,3,3,6,2,[Wp("Great hammer",0,4,2,{lethal:2})],[],140),
+  U("Furnace Effigy","Walker",1,3,4,3,12,3,[Wp("Fire belly",3,5,0,{incendiary:1}),Wp("Fists",0,6,2)],["Fearless"],220)]},
+ {id:"ironmarch",name:"Ironmarch Foundries",col:"#c9a85a",tag:"Forge-clans with few models and enormous machines.",units:[
+  U("Forgemaster","Command",1,2,3,3,4,2,[Wp("Rivet gun",6,2,1),Wp("Power wrench",0,2,1)],[],90),
+  U("Rivet Crewman","Line",5,2,4,4,1,1,[Wp("Rivet gun",6,1,1)],[],70),
+  U("Scrap Scout","Support",3,4,4,5,2,2,[Wp("Scattergun",3,2)],[],70),
+  U("Hound Walker","Walker",1,5,4,4,6,3,[Wp("Twin guns",8,3,0,{band:[3,2,0]})],[],140),
+  U("Warden Walker","Walker",1,3,4,3,10,3,[Wp("Autocannon",12,4,1,{band:[4,4,2]}),Wp("Fist",0,3,1)],[],210)]},
+ {id:"thalassine",name:"Thalassine Bloom",col:"#4cc2b0",tag:"Ocean-grown bio-constructs that bring mist and regrow.",units:[
+  U("Tide-Mind","Command",1,3,3,4,5,2,[Wp("Psychic lash",6,2,0,{shock:1})],["Regrowth"],110),
+  U("Shoalborn","Line",10,3,5,5,1,1,[Wp("Spine-spitter",4,2)],[],90),
+  U("Ink Swarm","Support",6,4,5,6,2,1,[Wp("Claws",0,2)],[],45),
+  U("Spore Drifter","Support",3,3,4,6,2,1,[Wp("Spore burst",1,1,0,{burst:2,shock:1})],["Flight"],60),
+  U("Reefstalker","Strike",3,4,3,4,3,2,[Wp("Scythes",0,4,0,{rending:1})],["Stealth"],120),
+  U("Coral Bastion","Heavy",1,1,4,2,10,3,[Wp("Reef cannon",12,4,0,{burst:3,indirect:1,band:[4,4,3]})],["Regrowth"],200),
+  U("Leviathan Spawn","Walker",1,3,4,3,12,3,[Wp("Maw",0,5,2,{lethal:2})],["Impact:3","Regrowth"],260)]},
+ {id:"choir",name:"Hollow Choir",col:"#a58ee6",tag:"A rogue machine mind in salvaged shells: fragile, slippery.",units:[
+  U("Conductor Node","Command",1,3,3,4,4,2,[Wp("Arc lance",8,2,2)],["Flight","Stealth"],110),
+  U("Shell Warden","Line",5,2,4,4,1,1,[Wp("Pulse rifle",8,1,1)],["Fearless"],85),
+  U("Splice Drone","Support",5,4,5,5,1,1,[Wp("Hack beam",6,1,0,{shock:1})],["Flight"],60),
+  U("Phantom","Strike",5,2,3,5,1,1,[Wp("Monofilament",0,3,0,{rending:1})],["Stealth"],100),
+  U("Echo Skimmer","Strike",3,5,4,4,2,2,[Wp("Arc blades",0,3,0,{rending:1})],["Flight","Stealth"],105),
+  U("Lattice Spire","Heavy",1,1,4,3,8,3,[Wp("Beam",12,4,2,{band:[4,4,4]})],["Hardened"],180),
+  U("Mirror Strider","Walker",1,4,4,3,9,3,[Wp("Prism cannon",12,4,2,{burst:2,band:[3,4,2]})],["Stealth"],230)]},
+ {id:"free",name:"Free Companies",col:"#b8c0c8",tag:"Mercenaries for hire: a neutral pool.",units:[
+  U("Duelist","Command",1,3,3,4,3,1,[Wp("Blade",0,4,0,{rending:1})],["Counterblow"],70),
+  U("Gun-for-Hire","Line",5,2,4,5,1,1,[Wp("Rifle",8,1,0,{salvo:1})],[],55),
+  U("Hired Walker","Walker",1,3,4,3,10,3,[Wp("Battle rifle",12,4,1,{band:[4,3,2]})],[],220)]}
+];
+const FAC=Object.fromEntries(FACTIONS.map(f=>[f.id,f]));
+function unitDef(fid,name){const f=FAC[fid];return f&&f.units.find(u=>u.n===name);}
+// Heroes are promoted Command, Strike or Support models (Size 1–2, not vehicles)
+const HERO_POOL=FACTIONS.flatMap(f=>f.units.filter(u=>["Command","Strike","Support"].includes(u.role)&&u.sz<=2&&u.mv>=2).map(u=>({fid:f.id,unit:u.n})));
+
+const SKILLS={
+ tough:{n:"Tough",d:"+1 Wound."},
+ marks:{n:"Marksman",d:"+1 to hit when shooting."},
+ brawl:{n:"Brawler",d:"+1 melee attack."},
+ sprint:{n:"Sprinter",d:"+2 Move."},
+ lucky:{n:"Lucky",d:"Reroll one failed Armor roll each quest."},
+ steady:{n:"Steady",d:"Grit 1 better: resists Shock."},
+ order:{n:"Focus Order",d:"Free, once per round: an ally within 6 hexes gets +1 to hit on its next attack."},
+ brace:{n:"Brace",d:"+1 Armor against shooting if you have not moved this round."},
+ zeal:{n:"Zeal",d:"Reroll melee hit rolls of 1."},
+ fury:{n:"Martyr's Fury",d:"+2 melee attacks while at half Wounds or less."},
+ repair:{n:"Field Repair",d:"Action, once per round: you or an adjacent ally recover 2 Wounds."},
+ rivet:{n:"Rivet Storm",d:"+1 Pierce on ranged weapons."},
+ regrow:{n:"Regrowth",d:"Ignore each wound on a 6."},
+ mist:{n:"Mist Cloak",d:"Free, once per quest: mist fills a 2-hex radius within 8 hexes and blocks sight for 2 rounds."},
+ phase:{n:"Phase Step",d:"Move through enemy models."},
+ overwrite:{n:"Overwrite",d:"Free, once per quest: an enemy you can see within 12 hexes skips its next activation."}
+};
+const GENERAL=["tough","marks","brawl","sprint","lucky","steady"];
+const FSKILL={meridian:["order","brace"],ashborn:["zeal","fury"],ironmarch:["repair","rivet"],thalassine:["regrow","mist"],choir:["phase","overwrite"],free:["lucky","marks"]};
+
+const GEAR={
+ railc:{n:"Rail carbine",slot:"weapon",cost:30,w:Wp("Rail carbine",8,2,1)},
+ plasp:{n:"Plasma pistol",slot:"weapon",cost:25,w:Wp("Plasma pistol",4,1,2,{lethal:2})},
+ flamer:{n:"Hand flamer",slot:"weapon",cost:20,w:Wp("Hand flamer",2,3,0,{incendiary:1})},
+ lrifle:{n:"Long rifle",slot:"weapon",cost:30,w:Wp("Long rifle",12,1,2)},
+ shotg:{n:"Combat shotgun",slot:"weapon",cost:20,w:Wp("Combat shotgun",3,2,1,{shock:1})},
+ pblade:{n:"Power blade",slot:"weapon",cost:25,w:Wp("Power blade",0,3,2)},
+ hammer:{n:"Shock hammer",slot:"weapon",cost:35,w:Wp("Shock hammer",0,2,3,{lethal:2,shock:1})},
+ flak:{n:"Flak vest",slot:"armor",cost:20,ar:1,d:"+1 Armor."},
+ shield:{n:"Shield generator",slot:"armor",cost:25,ward:6,d:"Ignore each wound on a 6."},
+ bulwark:{n:"Bulwark plate",slot:"armor",cost:35,ar:2,mv:-2,d:"+2 Armor, −2 Move."},
+ regen:{n:"Regen weave",slot:"armor",cost:40,regen:1,d:"Recover 1 Wound at the end of each round."},
+ medkit:{n:"Medkit",slot:"kit",cost:15,uses:1,d:"Action, once per quest: you or an adjacent ally recover 3 Wounds."},
+ grenade:{n:"Frag grenades",slot:"kit",cost:20,uses:2,d:"Action, twice per quest: throw (6 hexes, Burst 3)."},
+ stim:{n:"Stim pack",slot:"kit",cost:10,uses:1,d:"Free, once per quest: +4 Move this round."},
+ optics:{n:"Targeting optics",slot:"kit",cost:30,d:"+1 to hit when shooting."},
+ breach:{n:"Breaching charge",slot:"kit",cost:20,uses:1,d:"Action, once per quest: one hit on an adjacent enemy, Pierce 3, Lethal 4."},
+ scanner:{n:"Deep scanner",slot:"kit",cost:15,d:"+1 to Search rolls."},
+ // rare: campaign rewards only, never sold
+ voidblade:{n:"Voidsteel blade",slot:"weapon",cost:60,rare:1,w:Wp("Voidsteel blade",0,4,2,{rending:1})},
+ lattice:{n:"Lattice rifle",slot:"weapon",cost:60,rare:1,w:Wp("Lattice rifle",10,2,2)},
+ phasecloak:{n:"Phase cloak",slot:"armor",cost:60,rare:1,ar:1,tr:"Stealth",d:"+1 Armor and Stealth."},
+ aegis:{n:"Aegis field",slot:"armor",cost:60,rare:1,ar:1,ward:5,d:"+1 Armor; ignore each wound on a 5+."},
+ nanokit:{n:"Nano-medkit",slot:"kit",cost:50,rare:1,uses:2,d:"Action, twice every quest (never runs out): you or an adjacent ally recover 3 Wounds."}
+};
+const GRENADE=Wp("Frag grenade",3,1,0,{burst:3});
+const BREACH=Wp("Breaching charge",1,1,3,{lethal:4,auto:1});
+const PISTOL=Wp("Service pistol",3,1);
+const FISTS=Wp("Fists",0,1);
+
+const THEMES={
+ derelict:{n:"Derelict ship",d:"A drifting hulk. Quieter, but something is still aboard.",
+   names:{airlock:"Docking airlock",chamber:["Crew quarters","Mess hall","Medbay","Chapel"],hangar:["Shuttle bay","Cargo hold"],reactor:["Reactor room"],bridge:["Bridge"],storage:["Store room","Armory","Vault"]}},
+ boarding:{n:"Enemy ship — boarding action",d:"You cut your way in. They know you are here: more threats, faster.",
+   names:{airlock:"Breach point",chamber:["Barracks","Galley","Briefing room","Brig"],hangar:["Hangar deck","Drop bay"],reactor:["Engine core"],bridge:["Command bridge"],storage:["Magazine","Armory","Strongroom"]}},
+ outpost:{n:"Outpost",d:"A dug-in station. Enemies guard their ground.",
+   names:{airlock:"Outer gate",chamber:["Bunkhouse","Comms room","Med station"],hangar:["Vehicle bay","Loading dock"],reactor:["Generator hall"],bridge:["Control room"],storage:["Supply depot","Armory","Vault"]}},
+ ruin:{n:"Ruin",d:"Collapsed halls full of rubble and cover.",
+   names:{airlock:"Collapsed entry",chamber:["Fallen hall","Shrine","Gallery"],hangar:["Courtyard","Great hall"],reactor:["Old power well"],bridge:["Observatory"],storage:["Reliquary","Undercroft","Vault"]}}
+};
+const OBJ={
+ bridge:{n:"Reach the bridge",room:"bridge",d:"Find the bridge and use its command console (stand next to it, Interact)."},
+ charge:{n:"Plant a charge",room:"reactor",d:"Plant a charge on the reactor core, then get every standing hero back to the airlock within 4 rounds."},
+ relic:{n:"Recover a relic",room:"storage",d:"Find the relic, pick it up and carry it back to the airlock."},
+ crew:{n:"Rescue the crew",room:"chamber",d:"Find the trapped crew, free them and lead them back to the airlock."},
+ hold:{n:"Hold the room",room:"hangar",d:"Find the target room, then end 3 rounds with a hero inside and no enemies in it."}
+};
+const DIFF={easy:{n:"Easy",m:0.7,iv:4,cap:9,ren:0},normal:{n:"Normal",m:1,iv:3,cap:12,ren:5},hard:{n:"Hard",m:1.35,iv:2,cap:16,ren:12}};
+const SIZES={small:{n:"Small (6 rooms)",g:[3,2],rounds:14,ren:0},medium:{n:"Medium (9 rooms)",g:[3,3],rounds:17,ren:5},large:{n:"Large (12 rooms)",g:[4,3],rounds:20,ren:10}};
+const CARDS={
+ patrol:{n:"Patrol",w:1,roles:["Line"],stance:"rush",t:"A patrol rounds the corner."},
+ fireteam:{n:"Fire team",w:1.2,roles:["Line","Support"],stance:"hold",t:"They dig in and open fire."},
+ strike:{n:"Strike team",w:1.1,roles:["Strike"],stance:"rush",t:"Fast killers close in."},
+ ambush:{n:"Ambush!",w:0.9,roles:["Strike","Line","Support"],stance:"rush",ambush:1,t:"They come out of the dark, close by."},
+ elite:{n:"Elite squad",w:1.6,lead:"Command",roles:["Line","Strike"],stance:"guard",t:"A leader and bodyguard hold their ground."},
+ heavy:{n:"Heavy support",w:2,roles:["Heavy","Walker"],stance:"hold",single:1,t:"Something big arrives."},
+ quiet:{n:"All quiet",event:1,t:"Only the hum of the hull. Nothing comes."},
+ lights:{n:"Lights fail",event:1,t:"Power drops. All shooting is −1 to hit until the end of next round."},
+ alarm:{n:"Alarm",event:1,t:"Klaxons. The next threat draw spawns twice."},
+ cache:{n:"Abandoned cache",event:1,t:"You spot a supply cache in a room you have explored."}
+};
+const CALLSIGNS=["Vance","Ressa","Kade","Orrin","Mira","Talos","Juno","Brack","Sable","Idris","Nyx","Corin","Halden","Wren","Tarn","Ilse","Dax","Pell","Rook","Vesna","Cato","Lyra","Marek","Sol","Fenn","Asha","Bryn","Quill"];
+const XP_AT=[0,0,10,26,48,76];   // XP needed to reach level index
+
+/* ============================ STORAGE ============================ */
+const KEY_CO="vsq_company_v1", KEY_RUN="vsq_run_v1";
+function loadJ(k){try{const s=localStorage.getItem(k);return s?JSON.parse(s):null;}catch(e){return null;}}
+function saveJ(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){toast("Could not save on this device: "+e.message);}}
+let C=loadJ(KEY_CO);     // the company (persistent)
+let S=loadJ(KEY_RUN);    // the quest in progress
+function saveCo(){saveJ(KEY_CO,C);}
+function saveRun(){saveJ(KEY_RUN,S);}
+
+/* ============================ HERO STATS ============================ */
+function bestW(list,ranged){const ws=list.filter(w=>ranged?w.r>0:w.r===0);
+ return ws.sort((a,b)=>(b.a*(1+b.p))-(a.a*(1+a.p)))[0]||null;}
+function hasSk(h,s){return (h.skills||[]).includes(s);}
+function heroStats(h){const u=unitDef(h.fid,h.unit);
+ const g=k=>h.gear&&h.gear[k]?GEAR[h.gear[k]]:null;
+ const wg=g("weapon"),ag=g("armor");
+ let rw=bestW(u.wp,true),mw=bestW(u.wp,false);
+ if(wg&&wg.w){if(wg.w.r>0)rw=wg.w;else mw=wg.w;}
+ if(!rw)rw=PISTOL; if(!mw)mw=FISTS;
+ const nTough=(h.skills||[]).filter(s=>s==="tough").length;
+ return {sk:u.sk,ar:clamp(u.ar-((ag&&ag.ar)||0),2,6),wMax:Math.max(2,u.w+4+nTough-((h.inj&&h.inj.w)||0)),
+   mv:Math.max(2,u.mv*QS+(hasSk(h,"sprint")?2:0)+((ag&&ag.mv)||0)-2*((h.inj&&h.inj.mv)||0)),
+   grit:clamp(u.sk-(hasSk(h,"steady")?1:0),2,6),rw,mw,tr:u.tr.slice().concat(ag&&ag.tr&&!u.tr.includes(ag.tr)?[ag.tr]:[]),ward:(ag&&ag.ward)||0,regen:!!(ag&&ag.regen),role:u.role};}
+function heroName(h){return h.name;}
+function wLine(w){if(!w)return "—";const b=[];b.push(w.r>0?("Range "+w.r*QS):"Melee");b.push("A"+(w.band?w.band.join("/"):w.a));
+ if(w.p)b.push("Pierce "+w.p);if(w.lethal)b.push("Lethal "+w.lethal);if(w.burst)b.push("Burst "+w.burst);
+ for(const k of ["rending","shock","salvo","indirect","incendiary"])if(w[k])b.push(k[0].toUpperCase()+k.slice(1));
+ return esc(w.n)+" ("+b.join(", ")+")";}
+function trv(u,name){for(const t of (u.tr||[])){const m=t.split(":");if(m[0]===name)return +(m[1]||1);}return 0;}
+function hasTr(u,name){return (u.tr||[]).some(t=>t.split(":")[0]===name);}
+
+/* ============================ GEOMETRY ============================ */
+function cube(c,r){const x=c-((r-(r&1))/2),z=r;return[x,-x-z,z];}
+function dist(a,b,c,d){const A=cube(a,b),B=cube(c,d);return(Math.abs(A[0]-B[0])+Math.abs(A[1]-B[1])+Math.abs(A[2]-B[2]))/2;}
+function du(u,v){return dist(u.c,u.r,v.c,v.r);}
+const DIRS={0:[[1,0],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]],1:[[1,0],[1,-1],[0,-1],[-1,0],[0,1],[1,1]]};
+function nbM(M,c,r){const o=[];for(const[dc,dr] of DIRS[r&1]){const nc=c+dc,nr=r+dr;if(nc>=0&&nc<M.Wd&&nr>=0&&nr<M.Ht)o.push([nc,nr]);}return o;}
+function nb(c,r){return nbM(S.site,c,r);}
+function regAt(c,r){const M=S.site;if(c<0||r<0||c>=M.Wd||r>=M.Ht)return -1;return M.reg[r*M.Wd+c];}
+function featAt(c,r){return S.site.feat[K(c,r)]||null;}
+function isRevealed(c,r){const g=regAt(c,r);return g>=0&&S.site.regions[g].revealed;}
+function passable(c,r){return regAt(c,r)>=0&&featAt(c,r)!=="block"&&featAt(c,r)!=="core"&&featAt(c,r)!=="console";}
+function mistAt(c,r){return (S.mist||[]).some(m=>dist(m.c,m.r,c,r)<=2);}
+function opaque(c,r){const g=regAt(c,r);if(g<0)return true;if(!S.site.regions[g].revealed)return true;
+ const f=featAt(c,r);if(f==="block"||f==="core"||f==="console")return true;return mistAt(c,r);}
+function los(c1,r1,c2,r2){const N=dist(c1,r1,c2,r2);if(N<=1)return true;const A=cube(c1,r1),B=cube(c2,r2);
+ for(let i=1;i<N;i++){const t=i/N;
+   const x=A[0]+(B[0]-A[0])*t+1e-6,y=A[1]+(B[1]-A[1])*t+2e-6,z=A[2]+(B[2]-A[2])*t-3e-6;
+   let rx=Math.round(x),ry=Math.round(y),rz=Math.round(z);
+   const dx=Math.abs(rx-x),dy=Math.abs(ry-y),dz=Math.abs(rz-z);
+   if(dx>dy&&dx>dz)rx=-ry-rz;else if(dy>dz)ry=-rx-rz;else rz=-rx-ry;
+   const rr=rz,cc=rx+((rr-(rr&1))/2);
+   if(cc===c2&&rr===r2)continue;
+   if(opaque(cc,rr))return false;}
+ return true;}
+function losU(a,b){return los(a.c,a.r,b.c,b.r);}
+
+/* ============================ SITE GENERATION ============================ */
+function genSite(sizeKey,themeKey,objKey){
+ const [CX,CY]=SIZES[sizeKey].g, CW=11, CH=9;
+ const M={Wd:CX*CW+1,Ht:CY*CH+1,reg:[],feat:{},marks:{},regions:[],entry:-1,objRoom:-1,labels:{}};
+ M.reg=new Array(M.Wd*M.Ht).fill(-1);
+ const set=(c,r,g)=>{M.reg[r*M.Wd+c]=g;};
+ const get=(c,r)=>M.reg[r*M.Wd+c];
+ const cells={};
+ for(let j=0;j<CY;j++)for(let i=0;i<CX;i++){
+   const big=Math.random()<0.25;
+   const w=big?8+rnd(2):5+rnd(3), h=big?6:4+rnd(2);
+   const x0=i*CW+1+rnd(CW-1-w+1), y0=j*CH+1+rnd(CH-1-h+1);
+   const id=M.regions.length;
+   M.regions.push({id,kind:"room",i,j,x0,y0,w,h,type:null,name:"",revealed:false});
+   cells[i+","+j]=id;
+   for(let r=y0;r<y0+h;r++)for(let c=x0;c<x0+w;c++)set(c,r,id);}
+ // spanning tree over the room grid, plus a few loops
+ const edges=new Set(), seen=new Set(), ekey=(a,b)=>a<b?a+"-"+b:b+"-"+a;
+ const stack=[[rnd(CX),rnd(CY)]];seen.add(stack[0].join(","));
+ while(stack.length){const cur=stack[stack.length-1];
+   const opts=shuffle([[1,0],[-1,0],[0,1],[0,-1]].map(d=>[cur[0]+d[0],cur[1]+d[1]]).filter(p=>p[0]>=0&&p[0]<CX&&p[1]>=0&&p[1]<CY&&!seen.has(p.join(","))));
+   if(!opts.length){stack.pop();continue;}
+   const nx=opts[0];seen.add(nx.join(","));edges.add(ekey(cells[cur.join(",")],cells[nx.join(",")]));stack.push(nx);}
+ for(let j=0;j<CY;j++)for(let i=0;i<CX;i++)for(const d of [[1,0],[0,1]]){const a=cells[i+","+j],b=cells[(i+d[0])+","+(j+d[1])];
+   if(b!=null&&!edges.has(ekey(a,b))&&Math.random()<0.28)edges.add(ekey(a,b));}
+ const ctrOf=g=>{const R=M.regions[g];return [R.x0+(R.w>>1),R.y0+(R.h>>1)];};
+ for(const e of edges){const [a,b]=e.split("-").map(Number);const A=ctrOf(a),B=ctrOf(b);
+   const cid=M.regions.length;let carved=0;
+   M.regions.push({id:cid,kind:"corr",type:"corridor",name:"Corridor",revealed:false});
+   let c=A[0],r=A[1];
+   const step=(nc,nr)=>{c=nc;r=nr;if(get(c,r)<0){set(c,r,cid);carved++;}};
+   while(c!==B[0])step(c+Math.sign(B[0]-c),r);
+   while(r!==B[1])step(c,r+Math.sign(B[1]-r));
+   if(!carved)M.regions[cid].empty=true;}
+ const rooms=M.regions.filter(R=>R.kind==="room");
+ // entry: a room on the bottom row; objective: the room farthest away by walking
+ const bottom=rooms.filter(R=>R.j===CY-1);const entry=pick(bottom);M.entry=entry.id;
+ const ec=ctrOf(entry.id);const dmap=bfsM(M,ec[0],ec[1]);
+ let far=null,fd=-1;for(const R of rooms){if(R.id===entry.id)continue;const cc=ctrOf(R.id);const d=dmap[K(cc[0],cc[1])];if(d!=null&&d>fd){fd=d;far=R;}}
+ M.objRoom=far.id;
+ const TN=THEMES[themeKey].names;
+ entry.type="airlock";entry.name=TN.airlock;
+ far.type=OBJ[objKey].room;
+ const pool=shuffle(["chamber","chamber","chamber","storage","storage","hangar","reactor","hangar","chamber","storage"]);
+ for(const R of rooms){if(R.type)continue;R.type=pool.pop()||"chamber";}
+ const used={};
+ for(const R of rooms){if(R.id===entry.id)continue;const nl=TN[R.type];
+   const opts=Array.isArray(nl)?nl:[nl];const k=R.type;used[k]=(used[k]||0);
+   R.name=opts[used[k]%opts.length];used[k]++;}
+ if(objKey==="relic")far.name=TN.storage[TN.storage.length-1];
+ // features
+ const interior=R=>{const o=[];for(let r=R.y0;r<R.y0+R.h;r++)for(let c=R.x0;c<R.x0+R.w;c++){
+     if(get(c,r)!==R.id)continue;if(M.feat[K(c,r)]||M.marks[K(c,r)])continue;
+     if(nbM(M,c,r).length===6&&nbM(M,c,r).every(([a,b])=>get(a,b)===R.id&&!M.feat[K(a,b)]))o.push([c,r]);}
+   return shuffle(o);};
+ const anyFloor=R=>{const o=[];for(let r=R.y0;r<R.y0+R.h;r++)for(let c=R.x0;c<R.x0+R.w;c++)
+     if(get(c,r)===R.id&&!M.feat[K(c,r)]&&!M.marks[K(c,r)])o.push([c,r]);return shuffle(o);};
+ const place=(R,n,f)=>{let k=0;for(const p of interior(R)){if(k>=n)break;M.feat[K(p[0],p[1])]=f;k++;}return k;};
+ const coverMul=themeKey==="ruin"?2:1;
+ for(const R of rooms){
+   if(R.type==="chamber")place(R,(1+rnd(2))*coverMul,"cover");
+   if(R.type==="storage")place(R,(3+rnd(2))*coverMul,"cover");
+   if(R.type==="hangar"){place(R,1,"block");place(R,(3+rnd(2))*coverMul,"cover");}
+   if(R.type==="reactor"){const cx=interior(R)[0];if(cx){const isObj=R.id===far.id&&objKey==="charge";M.feat[K(cx[0],cx[1])]=isObj?"core":"block";if(isObj)R.core=cx;}place(R,2,"vent");place(R,1*coverMul,"cover");}
+   if(R.type==="bridge"){const cx=interior(R)[0];if(cx){const isObj=R.id===far.id&&objKey==="bridge";M.feat[K(cx[0],cx[1])]=isObj?"console":"block";if(isObj)R.console=cx;}place(R,2*coverMul,"cover");}
+   if(R.id!==entry.id&&R.id!==far.id&&Math.random()<0.55){const p=anyFloor(R)[0];if(p)M.marks[K(p[0],p[1])]="cache";}}
+ if(objKey==="relic"||objKey==="crew"){const p=interior(far)[0]||anyFloor(far)[0];M.marks[K(p[0],p[1])]=objKey;}
+ if(objKey==="bridge"&&!far.console){const p=anyFloor(far)[0];M.feat[K(p[0],p[1])]="console";far.console=p;}
+ if(objKey==="charge"&&!far.core){const p=anyFloor(far)[0];M.feat[K(p[0],p[1])]="core";far.core=p;}
+ return M;}
+function bfsM(M,c0,r0){const d={};d[K(c0,r0)]=0;let fr=[[c0,r0]];
+ while(fr.length){const nf=[];for(const [c,r] of fr){const dc=d[K(c,r)];
+   for(const [a,b] of nbM(M,c,r)){if(M.reg[b*M.Wd+a]<0)continue;const k=K(a,b);if(k in d)continue;d[k]=dc+1;nf.push([a,b]);}}fr=nf;}
+ return d;}
+
+/* ============================ UNITS ============================ */
+function liveHeroes(){return S.heroes.filter(h=>!h.down);}
+function liveEnemies(){return S.enemies.filter(e=>e.w>0);}
+function unitAt(c,r){for(const h of S.heroes)if(!h.down&&h.c===c&&h.r===r)return h;
+ for(const e of S.enemies)if(e.w>0&&e.c===c&&e.r===r)return e;return null;}
+function downAt(c,r){return S.heroes.find(h=>h.down&&h.c===c&&h.r===r)||null;}
+function heroById(id){return S.heroes.find(h=>h.hid===id);}
+function enemyById(id){return S.enemies.find(e=>e.id===id);}
+function rangeQ(w){return (w.r||0)*QS;}
+function attacksAt(w,dq){if(!w.band)return w.a;const db=Math.ceil(dq/QS);return db<=3?w.band[0]:db<=8?w.band[1]:w.band[2];}
+function inCover(u){return featAt(u.c,u.r)==="cover";}
+function canShoot(a,d,w){w=w||a.rw;if(!w||w.r<=0)return false;const dq=du(a,d);
+ if(dq>rangeQ(w)||dq<1)return false;if(attacksAt(w,dq)<=0)return false;
+ if(losU(a,d))return true;
+ if(w.indirect){const side=a.isHero?liveHeroes():liveEnemies();return side.some(x=>x!==a&&losU(x,d));}
+ return false;}
+function regionOf(u){return regAt(u.c,u.r);}
+
+/* ============================ COMBAT ============================ */
+let LAST="";
+function log(t,cls){S.log.push([t,cls||""]);if(S.log.length>300)S.log.shift();}
+function strike(a,d,w,o){
+ o=o||{};const melee=!!o.melee;const dq=du(a,d);
+ let need=a.sk;
+ if(!melee){
+   if(inCover(d)&&!w.incendiary)need++;
+   if(hasTr(d,"Stealth")&&dq>8)need++;
+   if(S.lights>0)need++;
+   if(!w.auto&&!losU(a,d))need++;                       // indirect fire
+   if(a.isHero&&hasSk(a,"marks"))need--;
+   if(a.isHero&&a.gear&&a.gear.kit==="optics")need--;}
+ if(a.pinned)need++;
+ if(a.order){need--;a.order=false;}
+ need=clamp(need,2,6);
+ let A=w.auto?1:attacksAt(w,dq);
+ if(!melee&&w.salvo&&!a.moved)A++;
+ if(melee&&a.isHero&&hasSk(a,"brawl"))A++;
+ if(melee&&a.isHero&&hasSk(a,"fury")&&a.w*2<=a.wMax)A+=2;
+ const hits=[];
+ if(melee&&o.charge){const imp=trv(a,"Impact");for(let i=0;i<imp;i++)hits.push({imp:1});}
+ const rolls=[];
+ for(let i=0;i<A;i++){
+   if(w.auto){hits.push({});rolls.push("✓");continue;}
+   let x=d6();if(melee&&x===1&&a.isHero&&hasSk(a,"zeal"))x=d6();rolls.push(x);
+   if(x===1)continue;
+   if(x===6||x>=need){const n=w.burst||1;for(let j=0;j<n;j++)hits.push({rend:x===6&&!!w.rending});}}
+ let p=w.p||0;if(!melee&&a.isHero&&hasSk(a,"rivet"))p++;
+ if(hasTr(d,"Hardened")&&p===1)p=0;
+ let bneed=d.ar+p;if(!melee&&d.isHero&&hasSk(d,"brace")&&!d.moved)bneed--;
+ let wounds=0,blocked=0;const lethal=w.lethal||1;
+ for(const h of hits){
+   if(h.rend){wounds+=lethal;continue;}
+   let x=d6();let ok=x!==1&&bneed<=6&&x>=bneed;
+   if(!ok&&d.isHero&&hasSk(d,"lucky")&&!d.luckyUsed&&bneed<=6){d.luckyUsed=true;x=d6();ok=x!==1&&x>=bneed;if(ok)log(`  ${d.name} gets Lucky`,"gd");}
+   if(ok)blocked++;else wounds+=h.imp?1:lethal;}
+ let saved=0;
+ for(let i=0;i<wounds;i++){
+   if(hasTr(d,"Regrowth")&&d6()>=5){saved++;continue;}
+   if(d.isHero&&hasSk(d,"regrow")&&d6()>=6){saved++;continue;}
+   if(d.ward&&d6()>=d.ward){saved++;continue;}}
+ wounds-=saved;
+ const verb=melee?(o.charge?"charges":"strikes"):(w===GRENADE?"throws a grenade at":w===BREACH?"blasts":"shoots");
+ let line=`${a.name} ${verb} ${d.name} [${w.n}] — need ${need}+: ${rolls.join(" ")} → ${hits.length} hit${hits.length!==1?"s":""}`;
+ if(hits.length)line+=`, ${blocked} blocked`+(saved?`, ${saved} shrugged off`:"")+`, ${wounds} wound${wounds!==1?"s":""}`;
+ const wasAlive=d.w>0;
+ if(wounds>0)applyWounds(d,wounds,a);
+ if(wasAlive&&d.w<=0)line+=d.isHero?" — DOWN!":" — destroyed";
+ log(line,a.isHero?"":"th");
+ if(w.shock&&hits.length&&d.w>0&&!d.pinned){let x=d6();let pass=x!==1&&x>=d.grit;
+   if(!pass&&hasTr(d,"Fearless"))pass=(x=d6())!==1&&x>=d.grit;
+   if(!pass){d.pinned=true;log(`  ${d.name} is Pinned (−1 to hit, no Rush)`);}}
+ LAST=`${a.name} → ${d.name}: ${hits.length} hit${hits.length!==1?"s":""}, ${wounds} wound${wounds!==1?"s":""}${(wasAlive&&d.w<=0)?(d.isHero?" — DOWN!":" — destroyed"):""}`;
+ return wounds;}
+function applyWounds(d,n,a){d.w-=n;if(d.w>0)return;d.w=0;
+ if(d.isHero){d.down=true;d.downs=(d.downs||0)+1;
+   if(d.carry){S.site.marks[K(d.c,d.r)]=d.carry;log(`${d.name} drops the ${d.carry==="relic"?"relic":"crew"}.`);d.carry=null;}
+   if(S.obj.carrier===d.hid)S.obj.carrier=null;
+   log(`${d.name} is taken out!`,"th");}
+ else{if(a&&a.isHero){a.kills=(a.kills||0)+1;a.xp=(a.xp||0)+Math.max(1,Math.round(d.ppm/8));}}}
+function fight(a,d,charge){
+ const cb=charge&&hasTr(d,"Counterblow");
+ if(cb&&d.w>0&&!d.down){log(`  ${d.name} strikes first (Counterblow)`);strike(d,a,d.mw||FISTS,{melee:1});if(a.w<=0||a.down)return;}
+ strike(a,d,a.mw||FISTS,{melee:1,charge});
+ if(!cb&&d.w>0&&!d.down&&!(a.w<=0||a.down))strike(d,a,d.mw||FISTS,{melee:1});}
+
+/* ============================ MOVEMENT ============================ */
+// Breadth-first reach. Heroes may step into an unexplored hex (that reveals it) but
+// not walk on through the dark; enemies stay in explored areas.
+function reach(u,max){const isHero=!!u.isHero;const d={},prev={};const s=K(u.c,u.r);d[s]=0;let fr=[[u.c,u.r]];
+ const flying=hasTr(u,"Flight"),phase=isHero&&hasSk(u,"phase");
+ while(fr.length){const nf=[];for(const [c,r] of fr){const d0=d[K(c,r)];if(d0>=max)continue;
+   if(!(c===u.c&&r===u.r)&&!isRevealed(c,r))continue;
+   for(const [a,b] of nb(c,r)){const k=K(a,b);if(k in d)continue;
+     if(regAt(a,b)<0)continue;
+     if(!passable(a,b)&&!flying)continue;
+     if(!isHero&&!isRevealed(a,b))continue;
+     const o=unitAt(a,b);
+     if(o&&o!==u&&(!!o.isHero!==isHero)&&!flying&&!phase)continue;
+     d[k]=d0+1;prev[k]=K(c,r);nf.push([a,b]);}}fr=nf;}
+ const ends={};for(const k in d){const [c,r]=k.split(",").map(Number);if(k===s)continue;
+   if(!passable(c,r))continue;const o=unitAt(c,r);if(o&&o!==u)continue;if(downAt(c,r))continue;ends[k]=d[k];}
+ return {d,prev,ends};}
+function pathTo(R,k){const out=[];let cur=k;while(cur&&R.prev[cur]){out.unshift(cur.split(",").map(Number));cur=R.prev[cur];}return out;}
+// distance field from all standing heroes, through explored floor, ignoring models
+function heroField(){const d={};let fr=[];for(const h of liveHeroes()){d[K(h.c,h.r)]=0;fr.push([h.c,h.r]);}
+ while(fr.length){const nf=[];for(const [c,r] of fr){const d0=d[K(c,r)];
+   for(const [a,b] of nb(c,r)){const k=K(a,b);if(k in d)continue;if(!passable(a,b)||!isRevealed(a,b))continue;d[k]=d0+1;nf.push([a,b]);}}fr=nf;}
+ return d;}
+
+/* ============================ QUEST SETUP ============================ */
+function partyLevel(){return S.heroes.reduce((s,h)=>s+h.lvl,0);}
+function newQuest(opts){
+ const site=genSite(opts.size,opts.theme,opts.obj);
+ const fac=opts.fac==="random"?pick(FACTIONS.filter(f=>f.id!=="free")).id:opts.fac;
+ S={v:1,ver:VERSION,site,theme:opts.theme,objKey:opts.obj,fac,diff:opts.diff,size:opts.size,round:1,phase:"hero",
+   timer:0,deck:[],disc:[],heroes:[],enemies:[],nid:1,log:[],mist:[],lights:0,alarm:0,
+   obj:{done:false,planted:false,countdown:0,carrier:null,hold:0},found:{renown:0,gear:[]},maxRound:SIZES[opts.size].rounds+((opts.mods&&opts.mods.rounds)||0),result:null,enemyIdx:0,
+   camp:opts.camp||null,mods:opts.mods||{}};
+ S.deck=buildDeck();
+ const party=opts.heroes.map(hid=>C.heroes.find(h=>h.hid===hid));
+ const R=site.regions[site.entry];
+ const spots=[];for(let r=R.y0;r<R.y0+R.h;r++)for(let c=R.x0;c<R.x0+R.w;c++)if(site.reg[r*site.Wd+c]===R.id&&!site.feat[K(c,r)])spots.push([c,r]);
+ spots.sort((a,b)=>(a[1]-b[1])||(a[0]-b[0]));
+ const mid=spots.length>>1;
+ party.forEach((h,i)=>{const st=heroStats(h);const p=spots[(mid+i*2)%spots.length];
+   S.heroes.push({isHero:1,hid:h.hid,name:h.name,fid:h.fid,unit:h.unit,lvl:h.lvl,skills:h.skills.slice(),gear:Object.assign({},h.gear),
+     c:p[0],r:p[1],w:st.wMax,wMax:st.wMax,sk:st.sk,ar:st.ar,mv:st.mv,grit:st.grit,rw:st.rw,mw:st.mw,tr:st.tr,ward:st.ward,regen:st.regen,
+     uses:{medkit:(h.gear.kit==="medkit"?1:h.gear.kit==="nanokit"?2:0)+(S.mods.supply?1:0),grenade:h.gear.kit==="grenade"?2:0,stim:(h.gear.kit==="stim"?1:0)+(S.mods.supply?1:0),breach:h.gear.kit==="breach"?1:0,mist:hasSk(h,"mist")?1:0,overwrite:hasSk(h,"overwrite")?1:0},
+     moved:false,acted:false,done:false,down:false,pinned:false,kills:0,xp:0,carry:null,downs:0});});
+ R.revealed=true;
+ if(S.camp)log(`Mission ${S.camp.ch+1}/${S.camp.k}: ${S.camp.title}`,"rd");
+ log(`${THEMES[S.theme].n} — ${OBJ[S.objKey].n}. Enemy: ${FAC[S.fac].name}. ${DIFF[S.diff].n}.`,"rd");
+ if(S.mods.supply)log("Resupplied: every hero carries an extra medkit and a stim.","gd");
+ if(S.mods.iv)log("Intel: the threat timer runs one round slower this mission.","gd");
+ log(OBJ[S.objKey].d);
+ log(`— Round 1 — Heroes act`,"rd");
+ saveRun();}
+function buildDeck(){const d=["patrol","patrol","patrol","fireteam","fireteam","strike","strike","ambush","ambush","elite","heavy","quiet","lights","alarm","cache"];
+ if(S.theme==="boarding")d.push("strike","fireteam");
+ if(S.theme==="derelict")d.push("quiet");
+ if(S.diff==="easy")d.push("quiet","cache");
+ return shuffle(d);}
+function drawCard(){if(!S.deck.length){S.deck=shuffle(S.disc);S.disc=[];}const c=S.deck.pop();S.disc.push(c);return c;}
+
+/* ============================ THREATS ============================ */
+function freeHex(c,r){return passable(c,r)&&isRevealed(c,r)&&!unitAt(c,r)&&!downAt(c,r)&&featAt(c,r)!=="vent";}
+function spawnCandidates(regionId,mode){const M=S.site,out=[];const H=liveHeroes();
+ for(let r=0;r<M.Ht;r++)for(let c=0;c<M.Wd;c++){const g=M.reg[r*M.Wd+c];if(g<0)continue;
+   if(regionId!=null&&g!==regionId)continue;if(!freeHex(c,r))continue;
+   const md=H.length?Math.min(...H.map(h=>dist(c,r,h.c,h.r))):99;
+   const frontier=nb(c,r).some(([a,b])=>regAt(a,b)>=0&&!isRevealed(a,b));
+   out.push({c,r,md,frontier});}
+ if(mode==="ambush"){const ok=out.filter(x=>x.md>=2&&x.md<=5);if(ok.length)return shuffle(ok).sort((a,b)=>a.md-b.md);}
+ if(regionId==null){const fr=out.filter(x=>x.frontier&&x.md>=4);if(fr.length)return shuffle(fr);
+   return out.filter(x=>x.md>=3).sort((a,b)=>b.md-a.md);}
+ const far=out.filter(x=>x.md>=3);if(far.length)return far.sort((a,b)=>b.md-a.md);
+ return out.filter(x=>x.md>=2).sort((a,b)=>b.md-a.md);}
+function rosterFor(card,budget){const f=FAC[S.fac];const list=[];
+ const pool=f.units.filter(u=>card.roles.includes(u.role));
+ if(card.single){const big=f.units.filter(u=>["Heavy","Walker"].includes(u.role)&&u.ppm<=budget*1.4).sort((a,b)=>b.ppm-a.ppm)[0];
+   if(big)return [big];
+   return rosterFor(CARDS.strike,budget);}
+ let left=budget;
+ if(card.lead){const L=f.units.find(u=>u.role===card.lead);if(L){list.push(L);left-=L.ppm;}}
+ const cands=pool.length?pool:f.units.filter(u=>u.role==="Line");
+ let g=0;while(left>0&&list.length<6&&g++<40){const ok=cands.filter(u=>u.ppm<=left+3);if(!ok.length)break;const u=pick(ok);list.push(u);left-=u.ppm;}
+ if(!list.length)list.push(cands.slice().sort((a,b)=>a.ppm-b.ppm)[0]);
+ return list;}
+function spawnGroup(units,stance,regionId,mode,anchor,fresh){const cands=spawnCandidates(regionId,mode);let n=0;
+ const cap=DIFF[S.diff].cap;
+ for(const u of units){if(liveEnemies().length>=cap)break;
+   let spot=null;
+   if(n===0)spot=cands.shift();
+   else{const base=S.enemies[S.enemies.length-1];cands.sort((a,b)=>dist(a.c,a.r,base.c,base.r)-dist(b.c,b.r,base.c,base.r));spot=cands.shift();}
+   if(!spot)break;
+   const melee=bestW(u.wp,false),ranged=bestW(u.wp,true)||u.wp.find(w=>w.r>0)||null;
+   const num=S.nid++;
+   S.enemies.push({id:num,name:`${u.n} ${num}`,uname:u.n,role:u.role,c:spot.c,r:spot.r,w:u.w,wMax:u.w,sk:u.sk,ar:u.ar,grit:u.sk,
+     mv:Math.max(2,u.mv*QS),rw:ranged,mw:melee||Wp("Rifle butt",0,1),tr:u.tr.slice(),stance,anchor:anchor||[spot.c,spot.r],
+     ppm:u.ppm,pinned:false,skip:false,fresh:!!fresh});
+   n++;}
+ return n;}
+function budget(w){return Math.round((16+5*partyLevel())*DIFF[S.diff].m*((S.mods&&S.mods.mult)||1)*(w||1));}
+function threat(reason,regionId){
+ const objRoom=regionId!=null&&regionId===S.site.objRoom;
+ let key=objRoom?"elite":drawCard();
+ let card=CARDS[key];
+ const times=S.alarm&&!card.event?2:1;
+ if(!card.event&&S.alarm)S.alarm=0;
+ if(card.event){
+   showThreat(card,reason,0);
+   log(`Threat — ${card.n}: ${card.t}`,"th");
+   if(key==="lights")S.lights=2;
+   if(key==="alarm")S.alarm=1;
+   if(key==="cache"){const R=S.site.regions.filter(g=>g.revealed&&g.kind==="room"&&g.id!==S.site.entry);
+     const g=pick(R.length?R:S.site.regions.filter(x=>x.revealed));
+     const spots=[];for(let r=0;r<S.site.Ht;r++)for(let c=0;c<S.site.Wd;c++)if(regAt(c,r)===g.id&&freeHex(c,r)&&!S.site.marks[K(c,r)])spots.push([c,r]);
+     if(spots.length){const p=pick(spots);S.site.marks[K(p[0],p[1])]="cache";log(`  A cache appears in the ${g.name}.`);}}
+   return;}
+ let total=0;
+ for(let t=0;t<times;t++){
+   const units=rosterFor(card,budget(card.w*(objRoom?1.2:1)));
+   const anchor=objRoom?(S.site.regions[regionId].console||S.site.regions[regionId].core||null):null;
+   const mode=card.ambush?"ambush":null;
+   const where=card.ambush?null:regionId;
+   total+=spawnGroup(units,card.stance,where,mode,anchor,reason==="reveal"&&!card.ambush);}
+ if(objRoom&&S.mods&&S.mods.boss&&!S.bossDone){S.bossDone=true;
+   const big=FAC[S.fac].units.filter(u=>["Heavy","Walker"].includes(u.role)).sort((a,b)=>b.ppm-a.ppm)[0];
+   if(big){const n=spawnGroup([big],"guard",regionId,null,null,true);if(n){total+=n;log(`The ${big.n} guards the flagship's heart!`,"th");}}}
+ showThreat(card,reason,total);
+ log(`Threat — ${card.n}${times>1?" ×2 (Alarm)":""}: ${total} ${FAC[S.fac].name} model${total!==1?"s":""} (${card.stance})${objRoom?" guarding the objective":""}.`,"th");}
+function reveal(g,by){const R=S.site.regions[g];if(R.revealed)return;R.revealed=true;
+ if(R.kind==="corr"){log(`${by.name} enters a corridor.`);return;}
+ log(`${by.name} reveals the ${R.name}.`,"rd");
+ if(g===S.site.objRoom)log(`  This is the objective room: ${OBJ[S.objKey].n}.`,"gd");
+ threat("reveal",g);}
+
+/* ============================ HERO ACTIONS ============================ */
+let UI={sel:null,mode:null,R:null,charge:{},targets:[]};
+function selHero(){return UI.sel?heroById(UI.sel):null;}
+function heroMoveAllowance(h){return h.mv+(h.stimmed?4:0);}
+function computeUI(){const h=selHero();UI.R=null;UI.charge={};
+ if(!h||h.down||h.done||S.phase!=="hero"){return;}
+ if(!h.moved){const max=heroMoveAllowance(h)*((h.acted||h.pinned)?1:2);UI.R=reach(h,max);
+   if(!h.acted)for(const e of liveEnemies()){
+     if(du(h,e)<=1){UI.charge[e.id]=null;continue;}
+     let best=null,bc=1e9;for(const k in UI.R.ends){const v=UI.R.ends[k];if(v>heroMoveAllowance(h)||v>=bc)continue;
+       const [c,r]=k.split(",").map(Number);if(dist(c,r,e.c,e.r)<=1){bc=v;best=k;}}
+     if(best)UI.charge[e.id]=best;}}
+ else if(!h.acted){for(const e of liveEnemies())if(du(h,e)<=1)UI.charge[e.id]=null;}}
+function selectHero(hid){UI={sel:hid,mode:null,R:null,charge:{},targets:[]};computeUI();renderQuest();scrollToUnit(heroById(hid));}
+function doneHero(h){h.done=true;h.moved=true;h.acted=true;h.pinned=false;
+ const nx=S.heroes.find(x=>!x.down&&!x.done);UI={sel:nx?nx.hid:null,mode:null,R:null,charge:{},targets:[]};computeUI();}
+function afterHeroAction(h){
+ if(h.moved&&h.acted&&!h.done)doneHero(h);else computeUI();
+ checkVictory();saveRun();renderQuest();}
+function moveHero(h,k){const path=pathTo(UI.R,k);let steps=0;LAST="";
+ for(const [c,r] of path){h.c=c;h.r=r;steps++;
+   const g=regAt(c,r);if(!S.site.regions[g].revealed){reveal(g,h);break;}}
+ const rushed=steps>heroMoveAllowance(h);
+ h.moved=true;if(rushed){h.acted=true;log(`${h.name} rushes.`);}
+ if(!LAST)LAST=`${h.name} moves ${steps} hex${steps!==1?"es":""}${rushed?" (rush)":""}.`;
+ afterHeroAction(h);}
+function chargeHero(h,e){const k=UI.charge[e.id];
+ if(k){const path=pathTo(UI.R,k);for(const [c,r] of path){h.c=c;h.r=r;const g=regAt(c,r);if(!S.site.regions[g].revealed){reveal(g,h);}}h.moved=true;
+   if(du(h,e)<=1&&e.w>0)fight(h,e,true);}
+ else fight(h,e,false);
+ h.acted=true;afterHeroAction(h);}
+function interactOptions(h){const o=[];const M=S.site;const near=[[h.c,h.r]].concat(nb(h.c,h.r));
+ for(const [c,r] of near){const m=M.marks[K(c,r)],f=M.feat[K(c,r)];
+   if(m==="cache")o.push({k:"search",t:"Search cache",c,r});
+   if((m==="relic"||m==="crew")&&!S.obj.carrier)o.push({k:"take",t:m==="relic"?"Pick up relic":"Free the crew",c,r});
+   if(f==="console"&&S.objKey==="bridge"&&regAt(c,r)===M.objRoom&&!S.obj.done)o.push({k:"console",t:"Use command console",c,r});
+   if(f==="core"&&S.objKey==="charge"&&regAt(c,r)===M.objRoom&&!S.obj.planted)o.push({k:"plant",t:"Plant the charge",c,r});
+   const dn=downAt(c,r);if(dn&&!(c===h.c&&r===h.r))o.push({k:"revive",t:"Revive "+dn.name,c,r,hid:dn.hid});}
+ return o;}
+function doInteract(h,opt){const M=S.site;
+ if(opt.k==="search"){delete M.marks[K(opt.c,opt.r)];let x=d6()+(h.gear&&h.gear.kit==="scanner"?1:0);
+   if(x<=1){log(`${h.name} searches: booby trap!`,"th");strike({name:"Booby trap",sk:2,isHero:false,tr:[]},h,Wp("Booby trap",1,1,1,{auto:1}),{});}
+   else if(x===2)log(`${h.name} searches: nothing useful.`);
+   else if(x===3){const hl=Math.min(2,h.wMax-h.w);h.w+=hl;log(`${h.name} finds rations and recovers ${hl} Wound${hl!==1?"s":""}.`,"gd");}
+   else if(x===4){S.found.renown+=5;log(`${h.name} finds scrip: +5 Renown.`,"gd");}
+   else if(x===5){S.found.renown+=10;log(`${h.name} finds valuables: +10 Renown.`,"gd");}
+   else{const g=pick(Object.keys(GEAR).filter(k=>GEAR[k].cost<=30&&!GEAR[k].rare));S.found.gear.push(g);log(`${h.name} finds gear: ${GEAR[g].n}! (added to the armory after the quest)`,"gd");}
+   LAST=`${h.name} searched the cache.`;}
+ if(opt.k==="take"){const m=M.marks[K(opt.c,opt.r)];delete M.marks[K(opt.c,opt.r)];h.carry=m;S.obj.carrier=h.hid;
+   log(m==="relic"?`${h.name} picks up the relic. Carry it to the airlock!`:`${h.name} frees the crew. Lead them to the airlock!`,"gd");
+   LAST=m==="relic"?"Relic recovered — get it to the airlock.":"Crew freed — get them to the airlock.";}
+ if(opt.k==="console"){S.obj.done=true;log(`${h.name} takes the command console. Objective complete!`,"gd");}
+ if(opt.k==="plant"){S.obj.planted=true;S.obj.countdown=4;log(`${h.name} plants the charge. 4 rounds to reach the airlock!`,"gd");LAST="Charge planted — 4 rounds to get everyone to the airlock.";}
+ if(opt.k==="revive"){const dn=heroById(opt.hid);if(dn){dn.down=false;dn.w=Math.max(1,Math.ceil(dn.wMax/3));dn.done=true;dn.moved=dn.acted=true;
+   log(`${h.name} revives ${dn.name} (${dn.w} Wounds).`,"gd");}}
+ h.acted=true;afterHeroAction(h);}
+function shootTargets(h,w){return liveEnemies().filter(e=>canShoot(h,e,w));}
+
+/* ============================ ENEMY PHASE ============================ */
+let GEN=0;
+function enemyTarget(e,list){return list.slice().sort((a,b)=>((b.carry?1:0)-(a.carry?1:0))||(a.w-b.w)||(du(e,a)-du(e,b)))[0];}
+function enemyAct(e){if(e.w<=0)return;
+ if(e.skip){e.skip=false;log(`${e.name} is overwritten and does nothing.`);return;}
+ const H=liveHeroes();if(!H.length)return;
+ const near=H.slice().sort((a,b)=>du(e,a)-du(e,b))[0];
+ if(e.stance==="guard"&&H.some(h=>dist(h.c,h.r,e.anchor[0],e.anchor[1])<=5)){e.stance="rush";}
+ const adj=H.filter(h=>du(e,h)<=1);
+ if(adj.length){fight(e,enemyTarget(e,adj),false);e.pinned=false;return;}
+ const mv=e.mv, meleeGood=(e.mw&&(e.mw.a>=2||e.mw.rending||trv(e,"Impact")))||!e.rw;
+ const R=reach(e,mv*2);
+ const shootNow=e.rw?H.filter(h=>canShoot(e,h)):[];
+ const field=heroField();
+ const moveTo=k=>{if(!k)return;const [c,r]=k.split(",").map(Number);e.c=c;e.r=r;e.moved=true;};
+ const toward=(max)=>{let best=null,bv=field[K(e.c,e.r)]!=null?field[K(e.c,e.r)]:1e9;
+   for(const k in R.ends){if(R.ends[k]>max)continue;const v=field[k];if(v==null)continue;if(v<bv||(v===bv&&best&&R.ends[k]<R.ends[best])){bv=v;best=k;}}
+   moveTo(best);};
+ e.moved=false;
+ if(e.stance==="rush"&&meleeGood&&!e.pinned){
+   let best=null,bc=1e9,tgt=null;
+   for(const k in R.ends){const v=R.ends[k];if(v>mv||v>=bc)continue;const [c,r]=k.split(",").map(Number);
+     const hs=H.filter(h=>dist(c,r,h.c,h.r)<=1);if(hs.length){bc=v;best=k;tgt=enemyTarget(e,hs);}}
+   if(best){moveTo(best);log(`${e.name} charges ${tgt.name}!`,"th");fight(e,tgt,true);e.pinned=false;return;}
+   if(shootNow.length&&e.rw){strike(e,enemyTarget(e,shootNow),e.rw,{});e.pinned=false;return;}
+   toward(mv*2);e.pinned=false;return;}
+ if(e.rw){
+   if(shootNow.length&&(e.stance!=="rush"||!meleeGood)){strike(e,enemyTarget(e,shootNow),e.rw,{});e.pinned=false;return;}
+   // move up to Move to a spot with a shot, cover preferred
+   let best=null,score=-1e9;
+   for(const k in R.ends){const v=R.ends[k];if(v>mv)continue;const [c,r]=k.split(",").map(Number);
+     if(e.stance==="guard"&&dist(c,r,e.anchor[0],e.anchor[1])>3)continue;
+     const save=[e.c,e.r];e.c=c;e.r=r;const can=H.some(h=>canShoot(e,h));e.c=save[0];e.r=save[1];
+     if(!can)continue;const sc=(featAt(c,r)==="cover"?3:0)-v*0.3;if(sc>score){score=sc;best=k;}}
+   if(best){moveTo(best);const t=H.filter(h=>canShoot(e,h));if(t.length)strike(e,enemyTarget(e,t),e.rw,{});e.pinned=false;return;}}
+ if(e.stance==="guard"){if(dist(e.c,e.r,e.anchor[0],e.anchor[1])>3){let b=null,bd=1e9;
+     for(const k in R.ends){if(R.ends[k]>mv)continue;const [c,r]=k.split(",").map(Number);const dd=dist(c,r,e.anchor[0],e.anchor[1]);if(dd<bd){bd=dd;b=k;}}moveTo(b);}
+   e.pinned=false;return;}
+ toward(e.stance==="rush"&&!e.pinned?mv*2:mv);e.pinned=false;}
+async function runEnemyPhase(){const g=++GEN;S.phase="enemy";UI={sel:null,mode:null,R:null,charge:{},targets:[]};
+ log(`— Round ${S.round} — Enemies act`,"rd");renderQuest();
+ const order=liveEnemies().map(e=>e.id);
+ for(let i=S.enemyIdx||0;i<order.length;i++){
+   if(g!==GEN||!S||S.phase!=="enemy")return;
+   const e=enemyById(order[i]);S.enemyIdx=i+1;
+   if(!e||e.w<=0)continue;
+   if(e.fresh){e.fresh=false;LAST=`${e.name} is still getting its bearings.`;UI.flash=e.id;renderQuest();await sleep(Math.min(250,speedMs()));continue;}
+   LAST="";enemyAct(e);if(!LAST)LAST=`${e.name} ${e.moved?"advances":"holds position"}.`;UI.flash=e.id;saveRun();renderQuest();
+   if(!liveHeroes().length){endQuest(false,"All heroes have been taken out.");return;}
+   if(S.phase==="over")return;
+   await sleep(speedMs());}
+ UI.flash=null;S.enemyIdx=0;endRound();}
+function speedMs(){return +(localStorage.getItem("vsq_speed")||450);}
+function endRound(){
+ // end-of-round effects
+ for(const h of liveHeroes()){if(h.regen&&h.w<h.wMax){h.w++;log(`${h.name}'s regen weave restores 1 Wound.`,"gd");}
+   if(featAt(h.c,h.r)==="vent"){log(`Vent burst under ${h.name}!`,"th");strike({name:"Steam vent",sk:2,tr:[]},h,Wp("Steam vent",1,1,1,{auto:1}),{});}}
+ S.mist=(S.mist||[]).filter(m=>--m.left>0);
+ if(S.lights>0)S.lights--;
+ // objectives that count rounds
+ if(S.objKey==="hold"&&!S.obj.done){const g=S.site.objRoom;
+   if(S.site.regions[g].revealed){const hIn=liveHeroes().some(h=>regionOf(h)===g),eIn=liveEnemies().some(e=>regionOf(e)===g);
+     if(hIn&&!eIn){S.obj.hold++;log(`Room held: ${S.obj.hold}/3.`,"gd");if(S.obj.hold>=3){S.obj.done=true;}}
+     else if(hIn)log(`Enemies still in the ${S.site.regions[g].name} — the hold count pauses.`);}}
+ if(S.objKey==="charge"&&S.obj.planted&&!S.obj.done){S.obj.countdown--;
+   if(S.obj.countdown<=0){const out=liveHeroes().filter(h=>regionOf(h)!==S.site.entry);
+     for(const h of out){h.w=0;h.down=true;h.downs=(h.downs||0)+1;log(`${h.name} is caught in the blast!`,"th");}
+     const safe=liveHeroes().length;
+     if(safe){endQuest(true,"The reactor blows behind you. Mission complete"+(out.length?", but not everyone made it out.":"."));return;}
+     endQuest(false,"The reactor blew with nobody clear of it.");return;}
+   else log(`Charge: ${S.obj.countdown} round${S.obj.countdown!==1?"s":""} left.`,"th");}
+ if(checkVictory())return;
+ // threat timer
+ S.timer++;
+ if(S.timer>=threatInterval()){S.timer=0;log("Threat timer — something stirs.","th");threat("timer",null);}
+ S.round++;
+ if(S.round>S.maxRound){endQuest(false,`Out of time after ${S.maxRound} rounds — the team pulls out.`);return;}
+ for(const h of S.heroes){h.moved=h.acted=h.done=false;h.stimmed=false;h.repairUsed=false;h.orderUsed=false;}
+ for(const e of S.enemies)e.moved=false;
+ S.phase="hero";
+ log(`— Round ${S.round} — Heroes act`,"rd");
+ const first=liveHeroes()[0];UI={sel:first?first.hid:null,mode:null,R:null,charge:{},targets:[]};computeUI();
+ saveRun();renderQuest();flushThreat();}
+function threatInterval(){return Math.max(2,DIFF[S.diff].iv-(S.theme==="boarding"?1:0)+((S.mods&&S.mods.iv)||0));}
+function checkVictory(){if(S.phase==="over")return true;
+ if(S.objKey==="relic"||S.objKey==="crew"){const c=S.obj.carrier&&heroById(S.obj.carrier);if(c&&!c.down&&regionOf(c)===S.site.entry){S.obj.done=true;}}
+ if(S.objKey==="charge"&&S.obj.planted&&liveHeroes().length&&liveHeroes().every(h=>regionOf(h)===S.site.entry)){S.obj.done=true;}
+ if(S.obj.done){endQuest(true,{bridge:"The bridge is yours.",relic:"The relic is out.",crew:"The crew are safe.",charge:"Everyone is clear when the reactor blows.",hold:"The room is held."}[S.objKey]);return true;}
+ if(!liveHeroes().length){endQuest(false,"All heroes have been taken out.");return true;}
+ return false;}
+
+/* ============================ DEBRIEF ============================ */
+const INJ=[null,{t:"Old wound: −1 Wound for good",k:"w"},{t:"Bad leg: −1 Move for good",k:"mv"},{t:"Concussion: sits out the next quest",k:"out"},{t:"Full recovery"},{t:"Full recovery"},{t:"Full recovery"}];
+function endQuest(win,why){if(S.phase==="over")return;GEN++;S.phase="over";
+ const res={win,why,heroes:[],renown:0,gear:S.found.gear.slice()};
+ const diffR=DIFF[S.diff].ren+SIZES[S.size].ren;
+ res.renown=(win?15+diffR:4)+S.found.renown;
+ C.renown+=res.renown;
+ for(const g of res.gear)C.armory.push(g);
+ for(const rh of S.heroes){const h=C.heroes.find(x=>x.hid===rh.hid);if(!h)continue;
+   const gain=rh.xp+(win?6:2);const before=h.lvl;h.xp+=gain;h.kills+=rh.kills;h.quests++;
+   while(h.lvl<5&&h.xp>=XP_AT[h.lvl+1]){h.lvl++;h.pending.push(skillChoices(h));}
+   let inj=null;
+   if(rh.down||rh.downs){const x=d6();inj=INJ[x].t;const k=INJ[x].k;
+     if(k==="w"){h.inj.w++;} if(k==="mv")h.inj.mv++; if(k==="out")h.out=Math.max(h.out,1);}
+   // consumables are spent
+   if(h.gear.kit&&GEAR[h.gear.kit].uses&&!GEAR[h.gear.kit].rare&&rh.uses[h.gear.kit]===0)h.gear.kit=null;
+   res.heroes.push({hid:h.hid,name:h.name,gain,kills:rh.kills,lvlFrom:before,lvlTo:h.lvl,inj,down:!!(rh.down||rh.downs)});}
+ const inQuest=new Set(S.heroes.map(h=>h.hid));
+ for(const h of C.heroes)if(!inQuest.has(h.hid)&&h.out>0)h.out--;
+ C.history.unshift({when:new Date().toISOString().slice(0,10),theme:S.theme,obj:S.objKey,fac:S.fac,diff:S.diff,win,rounds:S.round,heroes:S.heroes.map(h=>h.name)});
+ C.history=C.history.slice(0,30);
+ if(S.camp)campResolve(win,res);
+ S.result=res;log(win?`VICTORY — ${why}`:`DEFEAT — ${why}`,"rd");
+ saveCo();saveRun();renderQuest();setTimeout(()=>showDebrief(),600);}
+function skillChoices(h){const own=new Set(h.skills);
+ const pool=FSKILL[h.fid].concat(GENERAL).filter((s,i,a)=>a.indexOf(s)===i&&(s==="tough"||!own.has(s)));
+ const fs=pool.filter(s=>FSKILL[h.fid].includes(s));
+ const out=[];if(fs.length)out.push(pick(fs));
+ const rest=shuffle(pool.filter(s=>!out.includes(s)));while(out.length<2&&rest.length)out.push(rest.pop());
+ return out;}
+
+/* ============================ RENDER: BOARD ============================ */
+const F=12,Sr=F/Math.sqrt(3),Hh=2*Sr,DX=F,DY=1.5*Sr;
+function ctr(c,r){return[(c+(r&1?.5:0))*DX+F/2,r*DY+Hh/2];}
+function hexPts(cx,cy,s){s=s||Sr;let p=[];for(let i=0;i<6;i++){const a=Math.PI/180*(90+60*i);p.push((cx+s*Math.cos(a)).toFixed(2)+","+(cy-s*Math.sin(a)).toFixed(2));}return p.join(" ");}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+let ZOOM=+(localStorage.getItem("vsq_zoom")||1);
+function renderBoard(){const M=S.site,m=4,Wu=M.Wd*DX+F/2+2*m,Hu=M.Ht*DY+Hh/2+2*m;
+ const col={floor:css("--floor"),corr:css("--corr"),air:css("--air"),wall:css("--wall"),dark:css("--dark"),cover:css("--cover"),block:css("--block"),vent:css("--vent"),gold:css("--gold"),red:css("--red"),accent:css("--accent"),amber:css("--amber"),line:css("--line"),green:css("--green"),violet:css("--violet")};
+ const h=selHero();const R=UI.R;
+ let s=`<svg class="board" id="board" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wu.toFixed(1)} ${Hu.toFixed(1)}" width="${(Wu*2.7*ZOOM).toFixed(0)}" height="${(Hu*2.7*ZOOM).toFixed(0)}"><g transform="translate(${m},${m})">`;
+ let lab="";
+ for(let r=0;r<M.Ht;r++)for(let c=0;c<M.Wd;c++){const g=M.reg[r*M.Wd+c];const [cx,cy]=ctr(c,r);const k=K(c,r);
+   const rev=g>=0&&M.regions[g].revealed;
+   const nRev=!rev&&nb(c,r).some(([a,b])=>isRevealed(a,b));
+   if(g<0){if(nRev)s+=`<polygon points="${hexPts(cx,cy)}" fill="#1b2027" stroke="#0b0e12" stroke-width=".5"/><polygon points="${hexPts(cx,cy,Sr*.55)}" fill="#23292f" pointer-events="none"/>`;continue;}
+   if(!rev){if(nRev)s+=`<polygon data-c="${c}" data-r="${r}" points="${hexPts(cx,cy)}" fill="${col.dark}" stroke="${col.line}" stroke-width=".3"/><text x="${cx}" y="${cy+1.4}" font-size="4" text-anchor="middle" fill="#5b6b7d" pointer-events="none">?</text>`;continue;}
+   const Rg=M.regions[g];const base=g===M.entry?col.air:Rg.kind==="corr"?col.corr:col.floor;
+   const f=M.feat[k];
+   s+=`<polygon data-c="${c}" data-r="${r}" points="${hexPts(cx,cy)}" fill="${f==="block"||f==="core"||f==="console"?col.block:base}" stroke="${col.line}" stroke-width=".3"/>`;
+   if(f==="cover")s+=`<rect x="${cx-3.2}" y="${cy-3.2}" width="6.4" height="6.4" rx="1" fill="${col.cover}" stroke="#0005" stroke-width=".4" pointer-events="none"/><path d="M${cx-3.2} ${cy-3.2}L${cx+3.2} ${cy+3.2}M${cx+3.2} ${cy-3.2}L${cx-3.2} ${cy+3.2}" stroke="#0004" stroke-width=".5" pointer-events="none"/>`;
+   if(f==="vent")s+=`<polygon points="${hexPts(cx,cy,Sr*0.7)}" fill="none" stroke="${col.amber}" stroke-width=".8" stroke-dasharray="1.2 1" pointer-events="none"/>`;
+   if(f==="core")s+=`<circle cx="${cx}" cy="${cy}" r="3.6" fill="${S.obj.planted?col.red:"#e0a44a"}" stroke="#fff8" stroke-width=".6" pointer-events="none"/><text x="${cx}" y="${cy+1.5}" font-size="4" text-anchor="middle" fill="#000" font-weight="800" pointer-events="none">☢</text>`;
+   if(f==="console")s+=`<rect x="${cx-3.8}" y="${cy-2.6}" width="7.6" height="5.2" rx="1" fill="${S.obj.done?col.green:col.gold}" pointer-events="none"/><text x="${cx}" y="${cy+1.3}" font-size="3.4" text-anchor="middle" fill="#000" font-weight="800" pointer-events="none">⌘</text>`;
+   const mk=M.marks[k];
+   if(mk==="cache")s+=`<rect x="${cx-2.6}" y="${cy-2.2}" width="5.2" height="4.4" rx=".8" fill="none" stroke="${col.gold}" stroke-width=".9" pointer-events="none"/><text x="${cx}" y="${cy+1.4}" font-size="3.6" text-anchor="middle" fill="${col.gold}" font-weight="800" pointer-events="none">?</text>`;
+   if(mk==="relic")s+=`<text x="${cx}" y="${cy+2}" font-size="6.4" text-anchor="middle" fill="${col.gold}" pointer-events="none">✦</text>`;
+   if(mk==="crew")s+=`<text x="${cx}" y="${cy+2}" font-size="5.6" text-anchor="middle" fill="${col.gold}" pointer-events="none">☺</text>`;
+   if(Rg.kind==="room"&&!lab.includes("|"+g+"|")&&c===Rg.x0+(Rg.w>>1)&&r===Rg.y0){lab+="|"+g+"|";
+     s+=`<text x="${cx}" y="${cy-Sr-0.6}" font-size="3.3" text-anchor="middle" fill="${g===M.objRoom?col.gold:"#9fb0c2"}" font-weight="700" pointer-events="none" style="letter-spacing:.2px">${esc(Rg.name.toUpperCase())}${g===M.entry?" · EXIT":""}</text>`;}}
+ for(const mi of (S.mist||[]))for(let r=0;r<M.Ht;r++)for(let c=0;c<M.Wd;c++)if(dist(c,r,mi.c,mi.r)<=2&&regAt(c,r)>=0){const [cx,cy]=ctr(c,r);s+=`<polygon points="${hexPts(cx,cy)}" fill="#cfe7ff" fill-opacity=".28" pointer-events="none"/>`;}
+ // highlights
+ if(h&&R&&S.phase==="hero"&&!UI.mode){for(const k in R.ends){const v=R.ends[k];const [c,r]=k.split(",").map(Number);const [cx,cy]=ctr(c,r);
+   const rush=v>heroMoveAllowance(h);
+   s+=`<polygon points="${hexPts(cx,cy,Sr*0.92)}" fill="${rush?col.amber:col.accent}" fill-opacity="${rush?0.18:0.3}" stroke="${rush?col.amber:col.accent}" stroke-width=".35" pointer-events="none"/>`;}}
+ const tset=new Set((UI.targets||[]).map(t=>t.key||K(t.c,t.r)));
+ for(const k of tset){const [c,r]=k.split(",").map(Number);const [cx,cy]=ctr(c,r);
+   s+=`<polygon points="${hexPts(cx,cy,Sr*0.95)}" fill="none" stroke="${UI.mode==="heal"||UI.mode==="order"?col.green:col.gold}" stroke-width="1.1" pointer-events="none"/>`;}
+ // down heroes
+ for(const d of S.heroes){if(!d.down)continue;const [cx,cy]=ctr(d.c,d.r);
+   s+=`<circle cx="${cx}" cy="${cy}" r="3.8" fill="#555" stroke="${FAC[d.fid].col}" stroke-width=".8" pointer-events="none"/><text x="${cx}" y="${cy+1.6}" font-size="4.6" text-anchor="middle" fill="#ddd" pointer-events="none">✕</text>`;}
+ // enemies
+ for(const e of liveEnemies()){const [cx,cy]=ctr(e.c,e.r);
+   const chg=h&&!UI.mode&&(e.id in UI.charge);
+   s+=`<polygon points="${hexPts(cx,cy,Sr*0.78)}" fill="${col.red}" fill-opacity="${e.fresh?0.65:0.92}" stroke="${UI.flash===e.id?"#fff":"#0008"}" stroke-width="${UI.flash===e.id?1.2:.5}" pointer-events="none"/>`;
+   if(chg)s+=`<polygon points="${hexPts(cx,cy,Sr*0.98)}" fill="none" stroke="#ff5a4a" stroke-width="1.2" stroke-dasharray="1.6 .9" pointer-events="none"/>`;
+   const letter={Command:"C",Line:"L",Support:"S",Strike:"K",Heavy:"H",Walker:"W"}[e.role]||"?";
+   s+=`<text x="${cx}" y="${cy+0.6}" font-size="4.4" text-anchor="middle" fill="#fff" font-weight="800" font-family="var(--disp)" pointer-events="none">${letter}</text>`;
+   s+=`<text x="${cx}" y="${cy+4.6}" font-size="2.3" text-anchor="middle" fill="#fff" pointer-events="none">${e.id}</text>`;
+   s+=pips(cx,cy-5.2,e.w,e.wMax,"#ffd9d4");
+   if(e.pinned)s+=`<text x="${cx+4}" y="${cy-2.4}" font-size="3" fill="#fff" pointer-events="none">⊘</text>`;}
+ // heroes
+ for(const x of liveHeroes()){const [cx,cy]=ctr(x.c,x.r);const sel=h&&h.hid===x.hid;
+   s+=`<circle cx="${cx}" cy="${cy}" r="4.3" fill="${FAC[x.fid].col}" fill-opacity="${x.done&&S.phase==="hero"?0.5:1}" stroke="${sel?"#fff":"#0009"}" stroke-width="${sel?1.3:.5}" pointer-events="none"/>`;
+   s+=`<text x="${cx}" y="${cy+1.6}" font-size="4.4" text-anchor="middle" fill="#0b1520" font-weight="800" font-family="var(--disp)" pointer-events="none">${esc(x.name[0])}</text>`;
+   s+=pips(cx,cy-5.6,x.w,x.wMax,"#d8f5d0");
+   if(x.carry)s+=`<text x="${cx+4.2}" y="${cy-2.2}" font-size="4" fill="${col.gold}" pointer-events="none">${x.carry==="relic"?"✦":"☺"}</text>`;
+   if(x.pinned)s+=`<text x="${cx-6.4}" y="${cy-2.2}" font-size="3" fill="#fff" pointer-events="none">⊘</text>`;}
+ s+=`</g></svg>`;
+ return s;}
+function pips(cx,y,w,mx,colr){const W=Math.min(9,1.1*mx+1),x0=cx-W/2;
+ return `<rect x="${x0.toFixed(2)}" y="${y.toFixed(2)}" width="${W.toFixed(2)}" height="1.2" rx=".5" fill="#0009" pointer-events="none"/><rect x="${x0.toFixed(2)}" y="${y.toFixed(2)}" width="${(W*Math.max(0,w)/mx).toFixed(2)}" height="1.2" rx=".5" fill="${colr}" pointer-events="none"/>`;}
+function scrollToUnit(u){if(!u)return;requestAnimationFrame(()=>{const box=$("boardbox"),svg=$("board");if(!box||!svg)return;
+ const [cx,cy]=ctr(u.c,u.r);const sc=svg.getBoundingClientRect().width/svg.viewBox.baseVal.width;
+ const x=(cx+4)*sc,y=(cy+4)*sc;const L=box.scrollLeft,T=box.scrollTop,Wb=box.clientWidth,Hb=box.clientHeight;
+ if(x<L+60||x>L+Wb-60||y<T+60||y>T+Hb-60)box.scrollTo({left:x-Wb/2,top:y-Hb/2,behavior:"smooth"});});}
+
+/* ============================ RENDER: QUEST SCREEN ============================ */
+function objStatus(){const o=S.obj,R=S.site.regions[S.site.objRoom];
+ if(S.objKey==="bridge")return o.done?"Console taken":R.revealed?`Bridge found — use the console`:"Find the bridge";
+ if(S.objKey==="charge")return o.planted?`Charge planted — ${o.countdown} round${o.countdown!==1?"s":""} to reach the airlock`:R.revealed?"Reactor found — plant the charge on the core":"Find the reactor";
+ if(S.objKey==="relic"||S.objKey==="crew"){const what=S.objKey==="relic"?"relic":"crew";
+   if(o.carrier){const c=heroById(o.carrier);return `${c.name} has the ${what} — get to the airlock`;}
+   return R.revealed?`${what==="relic"?"Relic":"Crew"} found — ${what==="relic"?"pick it up":"free them"}`:`Find the ${what}`;}
+ if(S.objKey==="hold")return R.revealed?`Hold the ${R.name}: ${o.hold}/3 rounds`:"Find the target room";
+ return "";}
+function renderQuest(){if(!S)return;
+ const box=$("boardbox");const sl=box?box.scrollLeft:0,st=box?box.scrollTop:0;
+ const h=selHero();
+ let side="";
+ side+=`<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><b style="font-family:var(--disp);font-size:17px">Round ${S.round}/${S.maxRound}</b><span class="chip ${S.phase==="hero"?"g":"r"}">${S.phase==="hero"?"Heroes act":S.phase==="enemy"?"Enemies act":"Quest over"}</span></div>
+  <div class="small" style="margin-top:4px"><b>Objective:</b> ${esc(objStatus())}</div>
+  <div class="small muted">Threat in ${threatInterval()-S.timer} round${threatInterval()-S.timer!==1?"s":""} · ${liveEnemies().length} enem${liveEnemies().length===1?"y":"ies"} · deck ${S.deck.length}${S.lights?" · <span style='color:var(--amber)'>lights out</span>":""}${S.alarm?" · <span style='color:var(--red)'>alarm</span>":""}</div></div>`;
+ side+=`<div id="party" class="grid" style="gap:6px">`;
+ for(const x of S.heroes){const cls=["pc"];if(h&&h.hid===x.hid)cls.push("sel");if(x.done&&!x.down)cls.push("done");if(x.down)cls.push("down");
+   const status=x.down?"Taken out":x.done?"Done":(x.moved?"Moved":"")+(x.acted?(x.moved?" · acted":"Acted"):"")||"Ready";
+   side+=`<div class="${cls.join(" ")}" data-act="selhero" data-arg="${x.hid}"><div class="t"><b><span class="dot" style="background:${FAC[x.fid].col}"></span>${esc(x.name)}</b><span class="small muted">L${x.lvl} ${esc(x.unit)}</span></div>
+   <div class="row small" style="gap:4px 10px;margin-top:3px"><span>W <b>${x.w}</b>/${x.wMax}</span><span>Mv ${heroMoveAllowance(x)}</span><span>Sk ${x.sk}+</span><span>Ar ${x.ar}+</span>${x.pinned?'<span class="chip r">Pinned</span>':""}${x.carry?`<span class="chip g">${x.carry==="relic"?"Relic":"Crew"}</span>`:""}<span class="muted" style="margin-left:auto">${status}</span></div></div>`;}
+ side+=`</div>`;
+ side+=`<div class="prompt" id="prompt">${esc(promptText())}</div>`;
+ side+=`<div class="acts" id="acts">${actionButtons()}</div>`;
+ side+=`<details ${UI.showLog===false?"":"open"}><summary>Log</summary><div class="log" id="log">${S.log.slice(-80).map(([t,c])=>`<div class="${c}">${esc(t)}</div>`).join("")}</div></details>`;
+ side+=`<div class="row"><button class="sec mini" data-act="menu">☰ Menu</button><button class="sec mini" data-act="rules">Rules</button><button class="sec mini" data-act="speed">Speed: ${({250:"Fast",450:"Normal",800:"Slow"})[speedMs()]||"Normal"}</button></div>`;
+ $("screen").innerHTML=`<div class="wrap" style="max-width:none"><div class="qgrid"><div>
+   <div class="qhud">${S.camp?`<span class="chip g">Mission ${S.camp.ch+1}/${S.camp.k}</span><b>${esc(S.camp.title)}</b>`:""}<b>${esc(THEMES[S.theme].n)}</b><span class="muted">${esc(OBJ[S.objKey].n)} · vs ${esc(FAC[S.fac].name)} · ${DIFF[S.diff].n}</span></div>
+   <div class="banner" id="banner">${esc(LAST||"Tap a hero, then a blue hex to move (amber = rush). Red-ringed enemies can be charged.")}</div>
+   <div class="boardbox" id="boardbox">${renderBoard()}</div>
+   <div class="zoomrow"><span class="small muted">Zoom</span><button class="sec mini" data-act="zoom" data-arg="0.8">－</button><button class="sec mini" data-act="zoom" data-arg="1">1×</button><button class="sec mini" data-act="zoom" data-arg="1.25">＋</button>
+   <span class="small muted" style="margin-left:8px">Legend: <span style="color:var(--accent)">■</span> move <span style="color:var(--amber)">■</span> rush <span style="color:#4f6b45">■</span> cover <span style="color:var(--gold)">?</span> cache</span></div>
+  </div><aside class="side">${side}</aside></div></div>`;
+ const nb2=$("boardbox");if(nb2){nb2.scrollLeft=sl;nb2.scrollTop=st;}
+ const lg=$("log");if(lg)lg.scrollTop=lg.scrollHeight;}
+function promptText(){const h=selHero();
+ if(S.phase==="enemy")return "Enemies are acting…";
+ if(S.phase==="over")return S.result?(S.result.win?"Victory!":"Defeat."):"";
+ if(!h)return liveHeroes().some(x=>!x.done)?"Tap a hero to activate them.":"All heroes have acted — end the hero phase.";
+ if(UI.mode==="shoot"||UI.mode==="grenade")return "Tap a gold-ringed enemy to attack.";
+ if(UI.mode==="fight")return "Tap the adjacent enemy to fight.";
+ if(UI.mode==="breach")return "Tap an adjacent enemy for the breaching charge.";
+ if(UI.mode==="heal")return "Tap the hero to heal (green ring).";
+ if(UI.mode==="order")return "Tap the ally to receive the order (+1 to hit next attack).";
+ if(UI.mode==="mist")return "Tap a hex within 8 to fill with mist.";
+ if(UI.mode==="overwrite")return "Tap the enemy to overwrite.";
+ if(h.down)return `${h.name} is down — an adjacent hero can Revive them.`;
+ if(h.done)return `${h.name} has finished. Pick another hero.`;
+ if(!h.moved&&!h.acted)return `${h.name}: move (blue), rush (amber), charge (red ring), or pick an action.`;
+ if(!h.moved)return `${h.name}: you can still move (blue).`;
+ if(!h.acted)return `${h.name}: pick an action, or Done.`;
+ return "";}
+function actionButtons(){let b="";const h=selHero();
+ if(S.phase==="over")return `<button class="gold" data-act="debrief" style="flex:1 1 100%">Debrief ▶</button>`;
+ if(S.phase!=="hero")return "";
+ if(UI.mode)b+=`<button class="sec" data-act="cancel" style="flex:1 1 100%">Cancel</button>`;
+ else if(h&&!h.down&&!h.done){
+   if(!h.acted){
+     const st=shootTargets(h,h.rw);
+     b+=`<button data-act="shoot" ${st.length?"":"disabled"}>Shoot${st.length?` (${st.length})`:""}</button>`;
+     const adj=liveEnemies().filter(e=>du(h,e)<=1);
+     b+=`<button data-act="fightadj" ${adj.length?"":"disabled"}>Fight</button>`;
+     for(const [i,o] of interactOptions(h).entries())b+=`<button class="gold" data-act="interact" data-arg="${i}">${esc(o.t)}</button>`;
+     if(h.uses.grenade>0)b+=`<button class="sec" data-act="grenade">Grenade (${h.uses.grenade})</button>`;
+     if(h.uses.medkit>0)b+=`<button class="sec" data-act="medkit">Medkit</button>`;
+     if(h.uses.breach>0)b+=`<button class="sec" data-act="breach" ${liveEnemies().some(e=>du(h,e)<=1)?"":"disabled"}>Breach</button>`;
+     if(hasSk(h,"repair")&&!h.repairUsed)b+=`<button class="sec" data-act="repair">Field repair</button>`;}
+   if(h.uses.stim>0&&!h.moved)b+=`<button class="sec" data-act="stim">Stim (+4 Mv)</button>`;
+   if(hasSk(h,"order")&&!h.orderUsed)b+=`<button class="sec" data-act="order">Focus order</button>`;
+   if(h.uses.mist>0)b+=`<button class="sec" data-act="mist">Mist cloak</button>`;
+   if(h.uses.overwrite>0)b+=`<button class="sec" data-act="overwrite">Overwrite</button>`;
+   b+=`<button class="sec" data-act="done">Done</button>`;}
+ b+=`<button class="warn" data-act="endphase" style="flex:1 1 100%">End hero phase ▶</button>`;
+ return b;}
+
+/* ============================ BOARD CLICKS ============================ */
+function onHex(c,r){if(!S||S.phase!=="hero")return;const h=selHero();const u=unitAt(c,r);const k=K(c,r);
+ if(UI.mode){const t=(UI.targets||[]).find(t=>(t.key||K(t.c,t.r))===k);
+   if(!t){if(u&&u.isHero&&!UI.mode){selectHero(u.hid);}return;}
+   const m=UI.mode;UI.mode=null;UI.targets=[];
+   if(m==="shoot"){strike(h,t,h.rw,{});h.acted=true;afterHeroAction(h);return;}
+   if(m==="grenade"){h.uses.grenade--;strike(h,t,GRENADE,{});h.acted=true;afterHeroAction(h);return;}
+   if(m==="breach"){h.uses.breach--;strike(h,t,BREACH,{});h.acted=true;afterHeroAction(h);return;}
+   if(m==="heal"){const amt=UI.healAmt;const before=t.w;t.w=Math.min(t.wMax,t.w+amt);log(`${h.name} ${UI.healWhat==="medkit"?"uses a medkit on":"repairs"} ${t.name}: +${t.w-before} Wounds.`,"gd");
+     if(UI.healWhat==="medkit")h.uses.medkit--;else h.repairUsed=true;h.acted=true;LAST=`${t.name} recovers ${t.w-before} Wounds.`;afterHeroAction(h);return;}
+   if(m==="order"){t.order=true;h.orderUsed=true;log(`${h.name} orders ${t.name}: +1 to hit on the next attack.`,"gd");afterHeroAction(h);return;}
+   if(m==="mist"){S.mist.push({c,r,left:2});h.uses.mist--;log(`${h.name} calls up the mist.`,"gd");afterHeroAction(h);return;}
+   if(m==="overwrite"){t.skip=true;h.uses.overwrite--;log(`${h.name} overwrites ${t.name}: it skips its next activation.`,"gd");afterHeroAction(h);return;}
+   return;}
+ if(u&&u.isHero){if(!h||h.hid!==u.hid)selectHero(u.hid);return;}
+ if(!h){if(u&&!u.isHero)showEnemy(u);return;}
+ if(u&&!u.isHero){if(u.id in UI.charge){chargeHero(h,u);return;}showEnemy(u);return;}
+ if(UI.R&&(k in UI.R.ends)){moveHero(h,k);return;}}
+function showEnemy(e){const W=[e.rw,e.mw].filter(Boolean).map(wLine).join("<br>");
+ modal(`<h2>${esc(e.name)}</h2><div class="stat">${esc(FAC[S.fac].name)} · ${esc(e.role)} · stance: <b>${esc(e.stance)}</b></div>
+  <table class="st" style="margin-top:8px"><tr><th>Move</th><th>Skill</th><th>Armor</th><th>Wounds</th></tr><tr><td>${e.mv}</td><td>${e.sk}+</td><td>${e.ar}+</td><td>${e.w}/${e.wMax}</td></tr></table>
+  <div class="small" style="margin-top:8px">${W}</div><div class="small muted" style="margin-top:6px">${e.tr.length?esc(e.tr.join(", ").replace(/:/g," ")):"No special traits"}</div>
+  <div class="row" style="margin-top:12px"><button data-act="closemodal">Close</button></div>`);}
+
+/* ============================ MODALS ============================ */
+function modal(html,cls){$("modal").innerHTML=`<div class="overlay" data-act="bgclose"><div class="card ${cls||""}" onclick="event.stopPropagation()">${html}</div></div>`;}
+function closeModal(){$("modal").innerHTML="";}
+let PENDING_OK=null;
+function ask(text,yes,fn){PENDING_OK=fn;modal(`<h2>Are you sure?</h2><div>${esc(text)}</div><div class="row" style="margin-top:14px"><button class="warn" data-act="askyes">${esc(yes)}</button><button class="sec" data-act="closemodal">Cancel</button></div>`);}
+function showThreat(card,reason,n){if(!$("screen"))return;
+ UI.pendingThreat={card:card.n,t:card.t,n,reason};}
+function flushThreat(){const p=UI.pendingThreat;if(!p)return;UI.pendingThreat=null;
+ modal(`<div class="small muted">${p.reason==="reveal"?"Room revealed":"Threat timer"} — threat card</div><h2 style="color:var(--red)">${esc(p.card)}</h2><div>${esc(p.t)}</div>
+ ${p.n?`<div class="small" style="margin-top:8px"><b>${p.n}</b> ${esc(FAC[S.fac].name)} model${p.n!==1?"s":""} arrive.</div>`:""}<div class="row" style="margin-top:12px"><button data-act="closemodal">OK</button></div>`,"threat");}
+function toast(t){LAST=t;const b=$("banner");if(b)b.textContent=t;}
+function showRules(){modal(`<h2>How to play</h2><div class="rules" style="padding:0">
+<ul>
+<li><b>Round:</b> heroes act (any order), then every enemy acts, then the threat timer ticks.</li>
+<li><b>Hero activation:</b> move up to Move <i>and</i> take one action, in either order. Or <b>Rush</b>: up to double Move, no action. Pinned heroes can't rush.</li>
+<li><b>Actions:</b> Shoot, Fight (adjacent), Interact (search a cache, pick up, use a console, plant a charge, revive a downed ally), use gear or a skill. <b>Charge</b>: tap a red-ringed enemy to move next to it and fight with Impact.</li>
+<li><b>Attacks:</b> roll a d6 per attack; hit on Skill or better (6 always hits, 1 always misses). The target rolls a d6 per hit to block on Armor + Pierce. Each unblocked hit deals 1 wound (Lethal X: X wounds).</li>
+<li><b>Modifiers:</b> −1 to hit vs a target in cover (crates), if Pinned, beyond 8 hexes vs Stealth, with lights out, or firing Indirect. Burst X: each hit becomes X hits. Rending: a 6 to hit ignores Armor. Shock: a hit target tests Grit or is Pinned.</li>
+<li><b>Melee:</b> the defender strikes back if it survives. Counterblow strikes first when charged.</li>
+<li><b>Exploring:</b> stepping into a dark hex reveals that room and stops your move. Each new room draws a <b>threat card</b>; the enemies it brings (shown faded) don't act until next round, except an Ambush. The objective room spawns a guard.</li>
+<li><b>Threat timer:</b> every few rounds another card is drawn and enemies come out of the dark.</li>
+<li><b>Taken out:</b> a hero at 0 Wounds is down. An adjacent hero can Revive them (1/3 Wounds). Heroes who went down roll for injury after the quest.</li>
+<li><b>Enemy stances:</b> rush (charge the nearest hero), hold (stay and shoot), guard (stay near their post until you come close).</li>
+<li><b>Progress:</b> XP from kills and objectives raises levels (to 5); each level picks a skill. Renown buys gear and recruits.</li></ul></div>
+<div class="row"><button data-act="closemodal">Close</button></div>`);}
+
+/* ============================ COMPANY SCREENS ============================ */
+function heroCard(h,opts){opts=opts||{};const st=heroStats(h);const f=FAC[h.fid];
+ const nxt=h.lvl<5?XP_AT[h.lvl+1]:null;const pct=nxt?Math.min(100,100*(h.xp-XP_AT[h.lvl])/(nxt-XP_AT[h.lvl])):100;
+ let g="";
+ for(const slot of ["weapon","armor","kit"]){const cur=h.gear[slot];
+   const opts2=[...new Set(C.armory.filter(k=>GEAR[k].slot===slot))];
+   g+=`<div class="row small" style="gap:6px"><span style="width:52px" class="muted">${slot}</span><select data-act="equip" data-arg="${h.hid}:${slot}" style="flex:1;min-height:36px;font-size:13.5px;padding:5px 8px">
+     <option value="">— none —</option>${cur?`<option value="${cur}" selected>${esc(GEAR[cur].n)}</option>`:""}${opts2.filter(k=>k!==cur).map(k=>`<option value="${k}">${esc(GEAR[k].n)}</option>`).join("")}</select></div>`;}
+ return `<div class="card hero">
+  <div class="row" style="justify-content:space-between"><span class="nm"><span class="dot" style="background:${f.col}"></span>${esc(h.name)}</span><span class="chip g">Level ${h.lvl}</span></div>
+  <div class="stat">${esc(h.unit)} · ${esc(f.name)}${h.out?` · <span style="color:var(--red)">recovering (sits out ${h.out} quest)</span>`:""}</div>
+  <table class="st"><tr><th>Mv</th><th>Sk</th><th>Ar</th><th>W</th><th>Grit</th></tr><tr><td>${st.mv}</td><td>${st.sk}+</td><td>${st.ar}+</td><td>${st.wMax}</td><td>${st.grit}+</td></tr></table>
+  <div class="small">${wLine(st.rw)}<br>${wLine(st.mw)}</div>
+  <div>${h.skills.map(s=>`<span class="chip v" title="${esc(SKILLS[s].d)}">${esc(SKILLS[s].n)}</span>`).join("")}${st.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}${(h.inj.w||h.inj.mv)?`<span class="chip r">${h.inj.w?"Old wound ×"+h.inj.w:""}${h.inj.w&&h.inj.mv?", ":""}${h.inj.mv?"Bad leg ×"+h.inj.mv:""}</span>`:""}</div>
+  <div class="small muted">XP ${h.xp}${nxt?` / ${nxt} for level ${h.lvl+1}`:" (max level)"} · ${h.kills} kills · ${h.quests} quests</div>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  ${h.pending.length?`<div class="card" style="background:var(--panel2);padding:10px;border-color:var(--gold)"><b>Level up — pick a skill</b><div class="row" style="margin-top:6px">${h.pending[0].map(s=>`<button class="mini gold" data-act="learn" data-arg="${h.hid}:${s}" title="${esc(SKILLS[s].d)}">${esc(SKILLS[s].n)}</button>`).join("")}</div><div class="small muted" style="margin-top:4px">${h.pending[0].map(s=>`<b>${esc(SKILLS[s].n)}</b>: ${esc(SKILLS[s].d)}`).join("<br>")}</div></div>`:""}
+  ${opts.noGear?"":`<div style="margin-top:4px">${g}</div><div class="row" style="justify-content:flex-end"><button class="mini warn" data-act="dismiss" data-arg="${h.hid}">Dismiss</button></div>`}
+ </div>`;}
+function renderCompany(){
+ const run=loadJ(KEY_RUN);const active=run&&run.phase!=="over";
+ const shop=Object.keys(GEAR).filter(k=>!GEAR[k].rare).map(k=>{const g=GEAR[k];const desc=g.w?wLine(g.w):esc(g.d||"");
+   return `<div class="card" style="padding:10px"><div class="row" style="justify-content:space-between"><b>${esc(g.n)}</b><span class="chip">${g.slot}</span></div><div class="small muted" style="margin:4px 0 8px">${desc}</div>
+   <div class="row" style="justify-content:space-between"><span class="small">${C.armory.filter(x=>x===k).length+C.heroes.filter(h=>h.gear[g.slot]===k).length} owned</span><button class="mini" data-act="buy" data-arg="${k}" ${C.renown>=g.cost?"":"disabled"}>Buy · ${g.cost} R</button></div></div>`;}).join("");
+ $("screen").innerHTML=`<div class="wrap">
+  <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2 style="margin-bottom:2px">${esc(C.name)}</h2><div class="sub">${C.heroes.length} hero${C.heroes.length!==1?"es":""} · <b style="color:var(--gold)">${C.renown} Renown</b> · ${C.history.filter(x=>x.win).length} wins / ${C.history.length} quests</div></div>
+  <div class="row">${active?`<button class="gold" data-act="resume">Resume quest ▶</button>`:""}<button class="sec" data-act="setup" ${C.heroes.some(h=>!h.out&&!h.pending.length)?"":"disabled"}>Skirmish quest ▶</button></div></div>
+  ${campPanel()}
+  ${C.heroes.some(h=>h.pending.length)?`<div class="banner">A hero levelled up — pick their new skill below before the next quest.</div>`:""}
+  <h3>Heroes</h3><div class="grid g2">${C.heroes.map(h=>heroCard(h)).join("")}
+   <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:flex-start"><b>Recruit a hero</b><div class="small muted">Promote a Command, Strike or Support model from any faction. ${C.heroes.length>=8?"Roster full (8).":"Costs 20 Renown."}</div><button class="sec" data-act="recruit" ${C.heroes.length>=8||C.renown<20?"disabled":""}>Recruit · 20 R</button></div></div>
+  <h3>Quartermaster</h3><div class="sub">Bought gear goes to the armory; equip it on a hero card above. One-use kits (medkit, grenades, stims, breaching charge) are spent when used up in a quest.</div>
+  <div class="grid g3">${shop}</div>
+  <h3>Quest log</h3>${C.history.length?`<table class="st">${C.history.map(q=>`<tr><td>${q.when}</td><td>${q.win?"<span style='color:var(--green)'>Victory</span>":"<span style='color:var(--red)'>Defeat</span>"}</td><td>${esc(OBJ[q.obj].n)}</td><td>${esc(THEMES[q.theme].n)}</td><td>${esc(FAC[q.fac].name)}</td><td>${esc(q.heroes.join(", "))}</td></tr>`).join("")}</table>`:`<div class="sub">No quests yet.</div>`}
+  <details><summary>Backup and data</summary><div class="rules"><p>Everything is saved on this device only. Export a backup before deleting the app or clearing website data.</p>
+   <div class="row"><button class="sec mini" data-act="export">Export backup (.json)</button><label class="sec mini" style="display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:8px;padding:6px 11px;color:var(--accent);font-family:var(--disp);font-weight:700;min-height:36px;cursor:pointer">Import backup<input type="file" id="importf" accept=".json,application/json" style="display:none"></label><button class="warn mini" data-act="wipe">Start a new company</button></div>
+   <p class="small muted">Void &amp; Steel Quest v${VERSION} · Black Bunny Studios · all stats are first-pass placeholders.</p></div></details>
+  <details><summary>How to play</summary><div class="rules" id="rulesInline"></div></details>
+ </div>`;
+ const ri=$("rulesInline");if(ri){showRules();ri.innerHTML=$("modal").querySelector(".rules").innerHTML;closeModal();}
+ const imp=$("importf");if(imp)imp.onchange=importBackup;}
+function renderFound(){const chosen=UI.found||(UI.found=[]);
+ const cards=HERO_POOL.map((p,i)=>{const u=unitDef(p.fid,p.unit);const f=FAC[p.fid];const on=chosen.includes(i);
+   const fake={name:"",fid:p.fid,unit:p.unit,lvl:1,skills:[FSKILL[p.fid][0]],gear:{},inj:{w:0,mv:0}};const st=heroStats(fake);
+   return `<div class="card pick ${on?"on":""} ${!on&&chosen.length>=4?"off":""}" data-act="foundpick" data-arg="${i}"><div class="row" style="justify-content:space-between"><b><span class="dot" style="background:${f.col}"></span>${esc(u.n)}</b><span class="chip">${esc(u.role)}</span></div>
+   <div class="stat">${esc(f.name)}</div><div class="small">Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+ · W ${st.wMax}</div><div class="small muted">${wLine(st.rw)}<br>${wLine(st.mw)}</div>
+   <div><span class="chip v">${esc(SKILLS[FSKILL[p.fid][0]].n)}</span>${u.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}</div></div>`;}).join("");
+ $("screen").innerHTML=`<div class="wrap"><h2>Found your company</h2><div class="sub">Name your company and pick up to four starting heroes (at least two). Mixing factions is fine — this is a mercenary outfit. Each hero starts with their faction's signature skill.</div>
+ <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><label class="f">Company name</label><input id="coname" value="${esc(UI.coname||"The Black Bunny Irregulars")}" style="width:100%"></div>
+ <button class="gold" data-act="found" ${chosen.length>=2?"":"disabled"} style="align-self:flex-end">Found company (${chosen.length}/4) ▶</button></div>
+ <div class="grid g3">${cards}</div>
+ ${FACTIONS.map(f=>`<div class="small muted" style="margin-top:6px"><span class="dot" style="background:${f.col}"></span><b>${esc(f.name)}</b> — ${esc(f.tag)} Signature skills: ${FSKILL[f.id].map(s=>esc(SKILLS[s].n)+" ("+esc(SKILLS[s].d)+")").join("; ")}</div>`).join("")}
+ <details><summary>Restore a backup instead</summary><div class="rules"><label class="sec mini" style="display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:8px;padding:6px 11px;color:var(--accent);font-family:var(--disp);font-weight:700;min-height:36px;cursor:pointer">Import backup (.json)<input type="file" id="importf" accept=".json,application/json" style="display:none"></label></div></details></div>`;
+ const imp=$("importf");if(imp)imp.onchange=importBackup;}
+function renderRecruit(){const cards=HERO_POOL.map((p,i)=>{const u=unitDef(p.fid,p.unit);const f=FAC[p.fid];
+   return `<div class="card pick" data-act="dorecruit" data-arg="${i}"><b><span class="dot" style="background:${f.col}"></span>${esc(u.n)}</b><div class="stat">${esc(f.name)} · ${esc(u.role)}</div><div class="small muted">${u.wp.map(wLine).join("<br>")}</div></div>`;}).join("");
+ $("screen").innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Recruit a hero · 20 Renown</h2><button class="sec" data-act="company">Cancel</button></div><div class="grid g3">${cards}</div></div>`;}
+function renderSetup(){if(UI.setup&&UI.setup.camp!=null)return renderCampSetup();const o=UI.setup||(UI.setup={heroes:C.heroes.filter(h=>!h.out&&!h.pending.length).slice(0,4).map(h=>h.hid),theme:"derelict",obj:"random",fac:"random",diff:"normal",size:"small"});
+ const sel=(id,map,cur,extra)=>`<select data-act="setopt" data-arg="${id}" style="width:100%">${extra||""}${Object.keys(map).map(k=>`<option value="${k}" ${k===cur?"selected":""}>${esc(map[k].n||map[k].name)}</option>`).join("")}</select>`;
+ const facMap=Object.fromEntries(FACTIONS.filter(f=>f.id!=="free").map(f=>[f.id,{n:f.name}]));
+ $("screen").innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>New quest</h2><button class="sec" data-act="company">◀ Company</button></div>
+ <div class="card grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">
+  <div><label class="f">Site</label>${sel("theme",THEMES,o.theme)}<div class="small muted" style="margin-top:4px">${esc(THEMES[o.theme].d)}</div></div>
+  <div><label class="f">Objective</label>${sel("obj",OBJ,o.obj,`<option value="random" ${o.obj==="random"?"selected":""}>Random (drawn)</option>`)}<div class="small muted" style="margin-top:4px">${o.obj==="random"?"Drawn when the quest starts.":esc(OBJ[o.obj].d)}</div></div>
+  <div><label class="f">Enemy</label>${sel("fac",facMap,o.fac,`<option value="random" ${o.fac==="random"?"selected":""}>Random faction</option>`)}</div>
+  <div><label class="f">Difficulty</label>${sel("diff",DIFF,o.diff)}</div>
+  <div><label class="f">Size</label>${sel("size",SIZES,o.size)}</div>
+ </div>
+ <h3>Choose 2–4 heroes</h3><div class="grid g3">${C.heroes.map(h=>{const on=o.heroes.includes(h.hid);const off=h.out||h.pending.length;const st=heroStats(h);
+   return `<div class="card pick ${on?"on":""} ${off?"off":""}" data-act="setpick" data-arg="${h.hid}"><b><span class="dot" style="background:${FAC[h.fid].col}"></span>${esc(h.name)}</b> <span class="chip g">L${h.lvl}</span><div class="stat">${esc(h.unit)}</div><div class="small">W ${st.wMax} · Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+</div>${h.out?`<div class="small" style="color:var(--red)">Recovering</div>`:""}${h.pending.length?`<div class="small" style="color:var(--gold)">Pick a skill first</div>`:""}</div>`;}).join("")}</div>
+ <div class="row" style="margin-top:14px"><button class="gold" data-act="begin" ${o.heroes.length>=2&&o.heroes.length<=4?"":"disabled"} style="min-width:220px">Begin quest ▶</button><span class="small muted">${o.heroes.length} selected · the party plays hot-seat on this device</span></div></div>`;}
+function showDebrief(){if(!S||!S.result)return;const R=S.result;
+ const rows=R.heroes.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>+${x.gain} XP</td><td>${x.kills} kills</td><td>${x.lvlTo>x.lvlFrom?`<span style="color:var(--gold)">Level ${x.lvlTo}!</span>`:"Level "+x.lvlTo}</td><td>${x.inj?(x.inj==="Full recovery"?"Went down — full recovery":`<span style="color:var(--red)">${esc(x.inj)}</span>`):"Unhurt"}</td></tr>`).join("");
+ modal(`<div class="small muted">Debrief</div><h2 style="color:${R.win?"var(--green)":"var(--red)"}">${R.win?"Victory":"Defeat"}</h2><div>${esc(R.why)}</div>
+ <table class="st" style="margin-top:10px">${rows}</table>
+ ${R.campText?`<div class="banner" style="margin-top:10px">${esc(R.campText)}</div>`:""}
+ <div style="margin-top:10px">+${R.renown} Renown${R.gear.length?` · Gear found: ${R.gear.map(g=>esc(GEAR[g].n)).join(", ")}`:""}</div>
+ <div class="small muted" style="margin-top:6px">${R.heroes.some(x=>x.lvlTo>x.lvlFrom)?"New skills are picked on the company screen.":""}</div>
+ <div class="row" style="margin-top:14px"><button class="gold" data-act="tocompany">Return to company ▶</button><button class="sec" data-act="closemodal">View map</button></div>`);}
+
+/* ============================ CAMPAIGN ============================ */
+const SECTOR="the Kessler Drift";
+const CAMP_LEN={short:{n:"Short — 5 missions (about 3 days)",k:5},cruise:{n:"Cruise — 8 missions (about a week)",k:8},long:{n:"Long — 12 missions (two weeks)",k:12}};
+const REWARDS={
+ renown:{n:"Payday",d:"+30 Renown."},
+ rare:{n:"Rare gear",d:"One piece of rare gear the quartermaster never sells."},
+ supply:{n:"Resupply",d:"Next mission, every hero carries an extra medkit and a stim."},
+ intel:{n:"Intel",d:"Enemy pressure −1, and next mission's threat timer runs a round slower."}};
+const MISSION_NAMES={bridge:["Seize the Command Deck","Take the Helm","Cut the Head Off"],charge:["Scuttle the Reactor","Lights Out","Burn the Forge"],
+ relic:["The Black Box","Recover the Codex","Salvage Rights"],crew:["No One Left Behind","Pull Them Out","The Lost Patrol"],hold:["Hold the Line","Dig In","Beacon Ground"]};
+const BRIEF={
+ bridge:f=>`The ${f} have taken a ship. Get to its bridge and seize the command console before they lock you out.`,
+ charge:f=>`A reactor powers the ${f} operation here. Plant a charge on the core and get clear before it blows.`,
+ relic:f=>`A data core holding ${f} fleet movements sits aboard. Find it and carry it out.`,
+ crew:f=>`A survey crew went silent when the ${f} arrived. Find them and lead them home.`,
+ hold:f=>`The fleet needs a beacon lit on this site. Clear the target room and hold it for three rounds against the ${f}.`};
+const ACTS=[
+ f=>`The contract is simple: drive the ${f} out of ${SECTOR}. The first jobs are probes — learn how they fight.`,
+ f=>`The ${f} know a mercenary company is hunting them. Every job now cuts deeper into their hold on ${SECTOR}.`,
+ f=>`Their flagship has been found, anchored at the heart of ${SECTOR}. One last job: board it and end this.`];
+function campMult(){const cp=C.camp;const t=cp.k>1?cp.ch/(cp.k-1):1;return +((0.85+0.4*t)*(1+0.12*cp.pressure)).toFixed(2);}
+function campAct(){const cp=C.camp;return cp.ch>=cp.k-1?2:cp.ch<Math.ceil(cp.k*0.4)?0:1;}
+function campOptions(){const cp=C.camp;const f=FAC[cp.fac].name;
+ if(cp.ch>=cp.k-1){const o=pick(["bridge","charge"]);
+   return [{title:"The Flagship",obj:o,theme:"boarding",size:"medium",final:1,reward:null,
+     brief:o==="bridge"?`Board the ${f} flagship and take its command bridge. Its heaviest war machine guards the way.`:`Board the ${f} flagship and blow its reactor. Its heaviest war machine guards the core.`}];}
+ const objs=shuffle(Object.keys(OBJ)).slice(0,2),rws=shuffle(Object.keys(REWARDS)).slice(0,2);
+ return objs.map((o,j)=>({title:pick(MISSION_NAMES[o]),obj:o,theme:pick(Object.keys(THEMES)),size:(campAct()===1&&j===1)?"medium":"small",reward:rws[j],brief:BRIEF[o](f)}));}
+function campStart(fac,len,diff){C.camp={fac:fac==="random"?pick(FACTIONS.filter(x=>x.id!=="free")).id:fac,len,k:CAMP_LEN[len].k,diff,ch:0,pressure:0,
+   supplyNext:0,intelNext:0,log:[],done:false,won:false,started:new Date().toISOString().slice(0,10)};
+ C.camp.opts=campOptions();saveCo();}
+function campResolve(win,res){const cp=C.camp,m=S.camp;if(!cp||cp.done||!m)return;
+ cp.log.push({ch:cp.ch+1,title:m.title,obj:S.objKey,win});
+ const f=FAC[cp.fac].name;
+ if(m.final){
+   if(win){cp.done=true;cp.won=true;const bonus=40;C.renown+=bonus;res.renown+=bonus;
+     res.campText=`CAMPAIGN WON. The ${f} flagship is finished and ${SECTOR} is free. +${bonus} Renown bonus.`;}
+   else{res.campText=`The flagship holds. Lick your wounds and go again — enemy pressure stays at ${cp.pressure}.`;}}
+ else{
+   if(win){const rw=m.reward;let t="";
+     if(rw==="renown"){C.renown+=30;res.renown+=30;t="+30 Renown";}
+     if(rw==="rare"){const owned=new Set(C.armory.concat(...C.heroes.map(h=>Object.values(h.gear))));
+       const opts=Object.keys(GEAR).filter(k=>GEAR[k].rare&&!owned.has(k));const g=pick(opts.length?opts:Object.keys(GEAR).filter(k=>GEAR[k].rare));
+       C.armory.push(g);res.gear.push(g);t=`rare gear: ${GEAR[g].n}`;}
+     if(rw==="supply"){cp.supplyNext=1;t="the next mission is resupplied";}
+     if(rw==="intel"){cp.pressure=Math.max(0,cp.pressure-1);cp.intelNext=1;t="pressure eases and the next threat timer runs slower";}
+     if(m.size==="medium"){C.renown+=20;res.renown+=20;t+=", +20 Renown for the long job";}
+     res.campText=`Mission ${cp.ch+1} done — ${t}.`;}
+   else{cp.pressure=Math.min(5,cp.pressure+1);res.campText=`Mission ${cp.ch+1} failed. The ${f} grow bolder: enemy pressure rises to ${cp.pressure}.`;}
+   cp.ch++;}
+ cp.opts=cp.done?[]:campOptions();}
+function campPanel(){const cp=C.camp;
+ const facMap=FACTIONS.filter(f=>f.id!=="free");
+ const startForm=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-top:8px">
+   <div><label class="f">Enemy</label><select id="cpfac" style="width:100%"><option value="random">Random faction</option>${facMap.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")}</select></div>
+   <div><label class="f">Length</label><select id="cplen" style="width:100%">${Object.keys(CAMP_LEN).map(k=>`<option value="${k}" ${k==="cruise"?"selected":""}>${esc(CAMP_LEN[k].n)}</option>`).join("")}</select></div>
+   <div><label class="f">Difficulty</label><select id="cpdiff" style="width:100%">${Object.keys(DIFF).map(k=>`<option value="${k}" ${k==="normal"?"selected":""}>${esc(DIFF[k].n)}</option>`).join("")}</select></div>
+   <div style="display:flex;align-items:flex-end"><button class="gold" data-act="campstart" style="width:100%">Start campaign ▶</button></div></div>`;
+ if(!cp||cp.done){
+   return `<div class="card" style="border-color:var(--gold);margin-top:12px"><h2 style="margin-top:0">Campaign</h2>
+   ${cp&&cp.done?`<div class="banner">${cp.won?`Victory in ${SECTOR}: the ${esc(FAC[cp.fac].name)} were driven out in ${cp.log.length} missions (${cp.log.filter(x=>x.win).length} won).`:"Campaign ended."}</div>`:""}
+   <div class="sub">A string of linked missions against one enemy, each about 30 minutes, ending with a boss fight on their flagship. Between missions you pick one of two jobs and its reward. Losing a mission doesn't end the campaign, but it raises enemy pressure (+12% enemies per point).</div>${startForm}</div>`;}
+ const f=FAC[cp.fac];
+ const pips=Array.from({length:cp.k},(_,i)=>{const l=cp.log.filter(x=>x.ch===i+1).slice(-1)[0];
+   const cur=i===cp.ch;return `<span title="${l?esc(l.title):""}" style="display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin:2px;border:2px solid ${cur?"var(--gold)":"var(--line)"};background:${l?(l.win?"var(--green)":"var(--red)"):"transparent"};color:${l?"#0b1520":"var(--muted)"}">${l?(l.win?"✓":"✕"):(i===cp.k-1?"★":i+1)}</span>`;}).join("");
+ const opt=(o,j)=>`<div class="card" style="background:var(--panel2);display:flex;flex-direction:column;gap:6px">
+   <div class="row" style="justify-content:space-between"><b style="font-family:var(--disp);font-size:17px">${esc(o.title)}</b>${o.final?`<span class="chip r">Final mission</span>`:`<span class="chip">${o.size==="medium"?"Long · 45–60 min":"About 30 min"}</span>`}</div>
+   <div class="small">${esc(o.brief)}</div>
+   <div class="small muted">${esc(OBJ[o.obj].n)} · ${esc(THEMES[o.theme].n)} · ${esc(SIZES[o.size].n)}</div>
+   ${o.reward?`<div class="small"><span class="chip g">Reward: ${esc(REWARDS[o.reward].n)}</span> ${esc(REWARDS[o.reward].d)}${o.size==="medium"?" Plus +20 Renown.":""}</div>`:`<div class="small"><span class="chip g">Reward: the campaign</span> +40 Renown bonus.</div>`}
+   <button class="gold" data-act="camplaunch" data-arg="${j}">Choose this mission ▶</button></div>`;
+ return `<div class="card" style="border-color:var(--gold);margin-top:12px">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Campaign: ${esc(SECTOR.replace(/^the /,"The "))}</h2><span class="small muted">vs <span class="dot" style="background:${f.col}"></span>${esc(f.name)} · ${DIFF[cp.diff].n}</span></div>
+  <div style="margin:8px 0">${pips}</div>
+  <div class="row small" style="gap:6px 14px"><span>Mission <b>${cp.ch+1}</b> of ${cp.k}</span><span>Enemy pressure <b style="color:${cp.pressure?"var(--red)":"var(--green)"}">${cp.pressure}/5</b> (enemies ×${campMult()})</span>${cp.supplyNext?`<span class="chip g">Resupply ready</span>`:""}${cp.intelNext?`<span class="chip g">Intel ready</span>`:""}</div>
+  <p class="small" style="margin:10px 0">${esc(ACTS[campAct()](f.name))}</p>
+  <div class="grid g2">${cp.opts.map(opt).join("")}</div>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="warn mini" data-act="campquit">Abandon campaign</button></div></div>`;}
+function renderCampSetup(){const cp=C.camp,o=UI.setup,m=cp.opts[o.camp];
+ $("screen").innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Mission ${cp.ch+1}/${cp.k}: ${esc(m.title)}</h2><button class="sec" data-act="company">◀ Company</button></div>
+ <div class="card"><div>${esc(m.brief)}</div><div class="small muted" style="margin-top:6px">${esc(OBJ[m.obj].d)}</div>
+ <div class="small muted">${esc(THEMES[m.theme].n)} · ${esc(SIZES[m.size].n)} · vs ${esc(FAC[cp.fac].name)} · enemies ×${campMult()}${m.final?" · boss guards the objective":""}</div></div>
+ <h3>Choose 2–4 heroes</h3><div class="grid g3">${C.heroes.map(h=>{const on=o.heroes.includes(h.hid);const off=h.out||h.pending.length;const st=heroStats(h);
+   return `<div class="card pick ${on?"on":""} ${off?"off":""}" data-act="setpick" data-arg="${h.hid}"><b><span class="dot" style="background:${FAC[h.fid].col}"></span>${esc(h.name)}</b> <span class="chip g">L${h.lvl}</span><div class="stat">${esc(h.unit)}</div><div class="small">W ${st.wMax} · Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+</div>${h.out?`<div class="small" style="color:var(--red)">Recovering</div>`:""}${h.pending.length?`<div class="small" style="color:var(--gold)">Pick a skill first</div>`:""}</div>`;}).join("")}</div>
+ <div class="row" style="margin-top:14px"><button class="gold" data-act="begin" ${o.heroes.length>=2&&o.heroes.length<=4?"":"disabled"} style="min-width:220px">Launch mission ▶</button><span class="small muted">${o.heroes.length} selected</span></div></div>`;}
+
+/* ============================ BACKUP ============================ */
+function exportBackup(){const data=JSON.stringify({app:"vsquest",ver:VERSION,company:C,run:loadJ(KEY_RUN)},null,1);
+ const blob=new Blob([data],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download=`void-steel-quest-${(C.name||"company").replace(/\W+/g,"-").toLowerCase()}-${new Date().toISOString().slice(0,10)}.json`;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+function importBackup(ev){const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{try{const j=JSON.parse(rd.result);if(j.app!=="vsquest"||!j.company||!Array.isArray(j.company.heroes))throw new Error("not a Void & Steel Quest backup");
+   C=j.company;saveCo();S=j.run||null;saveJ(KEY_RUN,S);UI={};go("company");modal(`<h2>Backup restored</h2><div>${esc(C.name)} — ${C.heroes.length} heroes, ${C.renown} Renown.</div><div class="row" style="margin-top:12px"><button data-act="closemodal">OK</button></div>`);}
+  catch(e){modal(`<h2>Couldn't import</h2><div>${esc(e.message)}</div><div class="row" style="margin-top:12px"><button data-act="closemodal">OK</button></div>`);}};
+ rd.readAsText(f);}
+
+/* ============================ NAV + EVENTS ============================ */
+let SCREEN="";
+function go(scr){SCREEN=scr;closeModal();window.scrollTo(0,0);
+ if(scr==="found")renderFound();else if(scr==="company")renderCompany();else if(scr==="setup")renderSetup();else if(scr==="recruit")renderRecruit();
+ else if(scr==="quest"){renderQuest();const h=selHero()||liveHeroes()[0];if(h)scrollToUnit(h);if(S.phase==="enemy")runEnemyPhase();}}
+function newHero(p){const used=new Set(C.heroes.map(h=>h.name));const name=pick(CALLSIGNS.filter(n=>!used.has(n)))||("Hero "+C.nextHid);
+ return {hid:"h"+(C.nextHid++),name,fid:p.fid,unit:p.unit,lvl:1,xp:0,skills:[FSKILL[p.fid][0]],gear:{weapon:null,armor:null,kit:null},inj:{w:0,mv:0},out:0,kills:0,quests:0,pending:[]};}
+const ACT={
+ foundpick(a){a=+a;const c=UI.found||(UI.found=[]);const i=c.indexOf(a);if(i>=0)c.splice(i,1);else if(c.length<4)c.push(a);UI.coname=($("coname")||{}).value;renderFound();},
+ found(){const nm=(($("coname")||{}).value||"").trim()||"The Black Bunny Irregulars";
+   C={v:1,name:nm,renown:30,heroes:[],armory:["medkit","flak"],history:[],nextHid:1};
+   for(const i of UI.found)C.heroes.push(newHero(HERO_POOL[i]));
+   C.heroes[0].gear.kit="medkit";C.armory=["flak"];
+   saveCo();UI={};go("company");},
+ company(){UI.setup=null;go("company");},
+ setup(){go("setup");},
+ resume(){S=loadJ(KEY_RUN);UI={sel:(S.heroes.find(h=>!h.down&&!h.done)||{}).hid||null,mode:null,R:null,charge:{},targets:[]};computeUI();go("quest");},
+ setopt(a,el){UI.setup[a]=el.value;renderSetup();},
+ setpick(a){const h=C.heroes.find(x=>x.hid===a);if(!h||h.out||h.pending.length)return;const L=UI.setup.heroes;const i=L.indexOf(a);if(i>=0)L.splice(i,1);else if(L.length<4)L.push(a);renderSetup();},
+ begin(){const o=UI.setup;const obj=o.obj==="random"?pick(Object.keys(OBJ)):o.obj;
+   const run=loadJ(KEY_RUN);
+   if(run&&run.phase!=="over"&&!UI.okAbandon){ask("A quest is still in progress. Starting a new one abandons it (a defeat, no injuries).","Abandon and start",()=>{UI.okAbandon=true;ACT.begin();});return;}
+   UI.okAbandon=false;
+   if(run&&run.phase!=="over"){C.history.unshift({when:new Date().toISOString().slice(0,10),theme:run.theme,obj:run.objKey,fac:run.fac,diff:run.diff,win:false,rounds:run.round,heroes:run.heroes.map(h=>h.name)});saveCo();}
+   if(o.camp!=null){const cp=C.camp,m=cp.opts[o.camp];
+     newQuest({heroes:o.heroes.slice(),theme:m.theme,obj:m.obj,fac:cp.fac,diff:cp.diff,size:m.size,
+       camp:{ch:cp.ch,k:cp.k,title:m.title,final:!!m.final,reward:m.reward,size:m.size},
+       mods:{mult:campMult(),iv:cp.intelNext?1:0,supply:!!cp.supplyNext,boss:!!m.final,rounds:m.final?2:0}});
+     cp.intelNext=0;cp.supplyNext=0;saveCo();}
+   else newQuest({heroes:o.heroes.slice(),theme:o.theme,obj,fac:o.fac,diff:o.diff,size:o.size});
+   UI={sel:S.heroes[0].hid,mode:null,R:null,charge:{},targets:[]};computeUI();go("quest");},
+ selhero(a){if(S.phase!=="hero")return;UI.mode=null;UI.targets=[];selectHero(a);},
+ shoot(){const h=selHero();UI.mode="shoot";UI.targets=shootTargets(h,h.rw);renderQuest();},
+ fightadj(){const h=selHero();const adj=liveEnemies().filter(e=>du(h,e)<=1);if(adj.length===1){fight(h,adj[0],false);h.acted=true;afterHeroAction(h);return;}
+   UI.mode="fight";UI.targets=adj;UI.modeFight=1;renderQuest();},
+ grenade(){const h=selHero();UI.mode="grenade";UI.targets=liveEnemies().filter(e=>canShoot(h,e,GRENADE));if(!UI.targets.length){UI.mode=null;toast("No enemy within 6 hexes in sight.");}renderQuest();},
+ breach(){const h=selHero();UI.mode="breach";UI.targets=liveEnemies().filter(e=>du(h,e)<=1);renderQuest();},
+ medkit(){const h=selHero();UI.mode="heal";UI.healAmt=3;UI.healWhat="medkit";UI.targets=liveHeroes().filter(x=>du(h,x)<=1&&x.w<x.wMax);if(!UI.targets.length){UI.mode=null;toast("Nobody nearby is wounded.");}renderQuest();},
+ repair(){const h=selHero();UI.mode="heal";UI.healAmt=2;UI.healWhat="repair";UI.targets=liveHeroes().filter(x=>du(h,x)<=1&&x.w<x.wMax);if(!UI.targets.length){UI.mode=null;toast("Nobody nearby is wounded.");}renderQuest();},
+ stim(){const h=selHero();h.uses.stim--;h.stimmed=true;log(`${h.name} hits a stim: +4 Move this round.`,"gd");computeUI();saveRun();renderQuest();},
+ order(){const h=selHero();UI.mode="order";UI.targets=liveHeroes().filter(x=>x!==h&&du(h,x)<=6);if(!UI.targets.length){UI.mode=null;toast("No ally within 6 hexes.");}renderQuest();},
+ mist(){const h=selHero();UI.mode="mist";UI.targets=[];const M=S.site;for(let r=0;r<M.Ht;r++)for(let c=0;c<M.Wd;c++)if(isRevealed(c,r)&&dist(c,r,h.c,h.r)<=8&&passable(c,r))UI.targets.push({c,r,key:K(c,r)});renderQuest();},
+ overwrite(){const h=selHero();UI.mode="overwrite";UI.targets=liveEnemies().filter(e=>du(h,e)<=12&&losU(h,e));if(!UI.targets.length){UI.mode=null;toast("No enemy in sight within 12.");}renderQuest();},
+ interact(a){const h=selHero();const o=interactOptions(h)[+a];if(o)doInteract(h,o);},
+ done(){const h=selHero();if(h){doneHero(h);saveRun();renderQuest();}},
+ cancel(){UI.mode=null;UI.targets=[];computeUI();renderQuest();},
+ endphase(){if(S.phase!=="hero")return;const left=liveHeroes().filter(h=>!h.done&&!(h.moved&&h.acted));
+   if(left.length&&!UI.confirmEnd){UI.confirmEnd=true;toast(`${left.map(h=>h.name).join(", ")} still ${left.length>1?"have":"has"} actions. Tap End hero phase again to continue.`);renderQuest();setTimeout(()=>{UI.confirmEnd=false;},4000);return;}
+   UI.confirmEnd=false;for(const h of S.heroes){h.pinned=false;}S.enemyIdx=0;saveRun();runEnemyPhase();},
+ zoom(a){a=+a;ZOOM=a===1?1:clamp(ZOOM*a,0.5,3);localStorage.setItem("vsq_zoom",ZOOM);renderQuest();},
+ speed(){const s=speedMs();const n=s===450?250:s===250?800:450;localStorage.setItem("vsq_speed",n);renderQuest();},
+ rules(){showRules();},
+ menu(){modal(`<h2>Menu</h2><div class="grid" style="gap:8px"><button class="sec" data-act="tocompanykeep">Company (quest stays saved)</button><button class="sec" data-act="rules">How to play</button><button class="warn" data-act="abandon">Abandon quest (counts as defeat)</button><button data-act="closemodal">Close</button></div>`);},
+ tocompanykeep(){GEN++;if(S&&S.phase==="enemy"){S.phase="enemy";saveRun();}go("company");},
+ abandon(){ask("Abandon this quest? It counts as a defeat, and heroes who went down still roll for injury.","Abandon",()=>{closeModal();endQuest(false,"The team abandons the site.");});},
+ askyes(){const f=PENDING_OK;PENDING_OK=null;closeModal();if(f)f();},
+ debrief(){showDebrief();},
+ tocompany(){closeModal();S=null;saveJ(KEY_RUN,null);go("company");},
+ closemodal(){closeModal();if(SCREEN==="quest")flushThreat();},
+ bgclose(){},
+ learn(a){const [hid,s]=a.split(":");const h=C.heroes.find(x=>x.hid===hid);if(!h||!h.pending.length)return;h.skills.push(s);h.pending.shift();saveCo();renderCompany();},
+ buy(a){const g=GEAR[a];if(C.renown<g.cost)return;C.renown-=g.cost;C.armory.push(a);saveCo();renderCompany();},
+ recruit(){go("recruit");},
+ dorecruit(a){if(C.renown<20||C.heroes.length>=8)return;C.renown-=20;C.heroes.push(newHero(HERO_POOL[+a]));saveCo();go("company");},
+ dismiss(a){const h=C.heroes.find(x=>x.hid===a);if(!h)return;ask(`Dismiss ${h.name}? Their gear returns to the armory.`,"Dismiss",()=>{
+   for(const s of ["weapon","armor","kit"])if(h.gear[s])C.armory.push(h.gear[s]);C.heroes=C.heroes.filter(x=>x!==h);saveCo();renderCompany();});},
+ equip(a,el){const [hid,slot]=a.split(":");const h=C.heroes.find(x=>x.hid===hid);const v=el.value||null;
+   if(h.gear[slot])C.armory.push(h.gear[slot]);h.gear[slot]=null;
+   if(v){const i=C.armory.indexOf(v);if(i>=0){C.armory.splice(i,1);h.gear[slot]=v;}}
+   saveCo();renderCompany();},
+ export(){exportBackup();},
+ campstart(){const run=loadJ(KEY_RUN);campStart($("cpfac").value,$("cplen").value,$("cpdiff").value);renderCompany();},
+ camplaunch(a){UI.setup={camp:+a,heroes:C.heroes.filter(h=>!h.out&&!h.pending.length).slice(0,4).map(h=>h.hid)};go("setup");},
+ campquit(){ask("Abandon this campaign? Your heroes, gear and Renown stay; only the campaign progress is lost.","Abandon campaign",()=>{C.camp=null;saveCo();renderCompany();});},
+ wipe(){ask("Start over with a new company? Export a backup first if you want to keep this one.","Start over",()=>{C=null;S=null;saveJ(KEY_CO,null);saveJ(KEY_RUN,null);UI={};go("found");});}
+};
+document.addEventListener("click",ev=>{
+ const poly=ev.target.closest&&ev.target.closest("#boardbox polygon[data-c]");
+ if(poly&&SCREEN==="quest"){onHex(+poly.getAttribute("data-c"),+poly.getAttribute("data-r"));
+   if(UI.pendingThreat)flushThreat();return;}
+ const t=ev.target.closest&&ev.target.closest("[data-act]");if(!t)return;
+ if(t.tagName==="SELECT")return;
+ const f=ACT[t.getAttribute("data-act")];if(f){f(t.getAttribute("data-arg"),t);if(UI.pendingThreat&&SCREEN==="quest"&&!$("modal").innerHTML)flushThreat();}});
+document.addEventListener("change",ev=>{const t=ev.target;if(t.tagName!=="SELECT"||!t.dataset.act)return;const f=ACT[t.dataset.act];if(f)f(t.dataset.arg,t);});
+// fight target mode reuses the target picker
+const _onHex=onHex;
+onHex=function(c,r){if(UI.mode==="fight"){const h=selHero();const t=(UI.targets||[]).find(e=>e.c===c&&e.r===r);if(!t)return;UI.mode=null;UI.targets=[];fight(h,t,false);h.acted=true;afterHeroAction(h);return;}return _onHex(c,r);};
+
+/* ============================ BOOT ============================ */
+function netPill(){const p=$("netpill");if(!p)return;const on=navigator.onLine;
+ const sw=("serviceWorker" in navigator)&&navigator.serviceWorker.controller;
+ p.textContent=sw?"Offline-ready":(on?"Online":"Offline");p.className="pill"+(sw?" ok":"");}
+window.addEventListener("online",netPill);window.addEventListener("offline",netPill);
+if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>netPill()).catch(()=>{});
+ navigator.serviceWorker.addEventListener("controllerchange",netPill);}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+netPill();
+if(!C)go("found");else if(S&&S.phase!=="over")go("company");else go("company");
+</script>
+</body>
+</html>
