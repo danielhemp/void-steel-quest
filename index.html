@@ -117,7 +117,7 @@ table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text
    Unit data: the five original Void & Steel factions + Free Companies.
    All stats are first-pass placeholders from the design bible.
    ===================================================================== */
-const VERSION="0.3.0";
+const VERSION="0.3.1";
 const $=id=>document.getElementById(id);
 const d6=()=>1+(Math.random()*6|0);
 const rnd=n=>Math.random()*n|0;
@@ -1000,7 +1000,7 @@ function showEnemy(e){const W=[e.rw,e.mw].filter(Boolean).map(wLine).join("<br>"
   <div class="row" style="margin-top:12px"><button data-act="closemodal">Close</button></div>`);}
 
 /* ============================ MODALS ============================ */
-function modal(html,cls){$("modal").innerHTML=`<div class="overlay" data-act="bgclose"><div class="card ${cls||""}" onclick="event.stopPropagation()">${html}</div></div>`;}
+function modal(html,cls){$("modal").innerHTML=`<div class="overlay" data-act="bgclose"><div class="card ${cls||""}">${html}</div></div>`;}
 function closeModal(){$("modal").innerHTML="";}
 let PENDING_OK=null;
 function ask(text,yes,fn){PENDING_OK=fn;modal(`<h2>Are you sure?</h2><div>${esc(text)}</div><div class="row" style="margin-top:14px"><button class="warn" data-act="askyes">${esc(yes)}</button><button class="sec" data-act="closemodal">Cancel</button></div>`);}
