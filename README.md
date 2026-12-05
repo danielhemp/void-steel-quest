@@ -1,4 +1,4 @@
-# Void & Steel — Quest (offline) v0.3.0
+# Void & Steel — Quest (offline) v0.5.0
 
 Solo / co-op Quest mode for **Void & Steel** (Black Bunny Studios). 2–4 heroes explore a site room by room while a threat deck and a rule-based AI run the enemy. Heroes level up (1–5), pick skills, buy gear with Renown and roll for injuries when taken out.
 
@@ -16,13 +16,18 @@ Back up your company from **Company → Backup and data → Export backup** now 
 | File | What it is |
 |---|---|
 | `index.html` | The whole game: data, rules, AI, UI |
+| `quest3d.js` | The 3D view: three.js r187 bundled with `quest3d.src.js` (esbuild, minified). Rebuild: `npx esbuild quest3d.src.js --bundle --minify --format=iife --outfile=quest3d.js` |
+| `quest3d.src.js` | Source of the 3D view |
 | `sw.js` | Service worker that caches the app for offline play. Bump `VERSION` whenever a file changes |
 | `manifest.webmanifest`, `icon-*.png` | Home-screen app metadata and icons |
 
 All unit stats are the first-pass placeholders from the Faction & Unit Design Bible.
 
-## Campaign (v0.3.0)
+## Campaign (v0.5.0)
 Company screen → **Campaign**: pick an enemy, a length (5, 8 or 12 missions) and a difficulty. Each mission takes about 30 minutes; between missions you choose one of two jobs and its reward (Renown, rare gear, resupply or intel). Losing a mission raises enemy pressure (+12% enemies per point) but the campaign goes on. It ends with a boss fight aboard the enemy flagship, which you can retry until you win.
 
-## Vowguard Orders (v0.3.0)
+## Vowguard Orders (v0.5.0)
 A sixth faction: gene-forged knights in heavy plate — few, elite, and sworn to a foe. Faction skill **Sworn Vow** (once per round, every hero gets +1 to hit one enemy). Each Vowguard hero belongs to an **Order**, picked on the company screen, which grants one more skill: Order of the Bastion (Brace), Red Vow (Red Thirst), Grave Wardens (Unbroken), Pilgrim Blades (Vanguard), Hunt Vigil (Purge), Storm Riders (Outrider). Fighting the Vowguard, each quest draws one Order and its twist.
+
+## 3D view (v0.5.0)
+Tap **⬢ 3D view** under the map. The site is drawn as a tabletop: walls, crates, pillars, vents, the reactor core and the bridge console, with 3D miniatures for every hero and enemy. Drag to turn, two fingers to pan and zoom, tap a hex or figure to act exactly as on the 2D map, double-tap to look closer. **◎ Hero** centres on the selected hero; the camera follows enemies as they act. The choice is remembered.

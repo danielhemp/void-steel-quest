@@ -71,6 +71,13 @@ svg.board{display:block}
 .qhud b{font-family:var(--disp);font-size:16px}
 .banner{font-size:13px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:9px;padding:7px 10px;margin-bottom:8px;min-height:36px}
 .side>*{flex-shrink:0}
+.boardbox.is3d{overflow:hidden;background:#07090c}
+.boardbox.is3d>svg{display:none}
+#q3d{display:flex;flex-direction:column;height:100%}
+.q3bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px}
+.q3hint{font-size:11px;color:var(--muted)}
+.q3canvas{flex:1;min-height:0;position:relative;touch-action:none}
+.q3canvas canvas{display:block;width:100%!important;height:100%!important}
 .side{display:flex;flex-direction:column;gap:10px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
 .pc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer}
 .pc.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
@@ -118,7 +125,7 @@ table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text
    Unit data: the five original Void & Steel factions + Free Companies.
    All stats are first-pass placeholders from the design bible.
    ===================================================================== */
-const VERSION="0.4.0";
+const VERSION="0.5.0";
 const $=id=>document.getElementById(id);
 const d6=()=>1+(Math.random()*6|0);
 const rnd=n=>Math.random()*n|0;
@@ -989,10 +996,11 @@ function renderQuest(){if(!S)return;
    <div class="qhud">${S.camp?`<span class="chip g">Mission ${S.camp.ch+1}/${S.camp.k}</span><b>${esc(S.camp.title)}</b>`:""}<b>${esc(THEMES[S.theme].n)}</b><span class="muted">${esc(OBJ[S.objKey].n)} · vs ${esc(FAC[S.fac].name)}${S.eorder?` (${esc(ORDERS[S.eorder].n)})`:""} · ${DIFF[S.diff].n}</span></div>
    <div class="banner" id="banner">${esc(LAST||"Tap a hero, then a blue hex to move (amber = rush). Red-ringed enemies can be charged.")}</div>
    <div class="boardbox" id="boardbox">${renderBoard()}</div>
-   <div class="zoomrow"><span class="small muted">Zoom</span><button class="sec mini" data-act="zoom" data-arg="0.8">－</button><button class="sec mini" data-act="zoom" data-arg="1">1×</button><button class="sec mini" data-act="zoom" data-arg="1.25">＋</button>
+   <div class="zoomrow"><button class="${window.Q3D&&Q3D.active()?"":"sec "}mini" data-act="view3d">${window.Q3D&&Q3D.active()?"▦ 2D map":"⬢ 3D view"}</button><span class="small muted">Zoom</span><button class="sec mini" data-act="zoom" data-arg="0.8">－</button><button class="sec mini" data-act="zoom" data-arg="1">1×</button><button class="sec mini" data-act="zoom" data-arg="1.25">＋</button>
    <span class="small muted" style="margin-left:8px">Legend: <span style="color:var(--accent)">■</span> move · <span style="color:var(--amber)">■</span> rush · crates/rubble = cover · gold box = cache · <span style="color:#6fd3ff">blue base</span> = hero · <span style="color:#e0453a">red base</span> = enemy</span></div>
   </div><aside class="side">${side}</aside></div></div>`;
  const nb2=$("boardbox");if(nb2){nb2.scrollLeft=sl;nb2.scrollTop=st;}
+ if(window.Q3D)Q3D.mount();
  const lg=$("log");if(lg)lg.scrollTop=lg.scrollHeight;}
 function promptText(){const h=selHero();
  if(S.phase==="enemy")return "Enemies are acting…";
@@ -1316,7 +1324,8 @@ const ACT={
  endphase(){if(S.phase!=="hero")return;const left=liveHeroes().filter(h=>!h.done&&!(h.moved&&h.acted));
    if(left.length&&!UI.confirmEnd){UI.confirmEnd=true;toast(`${left.map(h=>h.name).join(", ")} still ${left.length>1?"have":"has"} actions. Tap End hero phase again to continue.`);renderQuest();setTimeout(()=>{UI.confirmEnd=false;},4000);return;}
    UI.confirmEnd=false;for(const h of S.heroes){h.pinned=false;}S.enemyIdx=0;saveRun();runEnemyPhase();},
- zoom(a){a=+a;ZOOM=a===1?1:clamp(ZOOM*a,0.5,3);localStorage.setItem("vsq_zoom",ZOOM);renderQuest();},
+ view3d(){if(!window.Q3D){toast("The 3D view is still loading.");return;}Q3D.setActive(!Q3D.active());renderQuest();},
+ zoom(a){a=+a;if(window.Q3D&&Q3D.active()){Q3D.zoom(a===1?0.6:a);return;}ZOOM=a===1?1:clamp(ZOOM*a,0.5,3);localStorage.setItem("vsq_zoom",ZOOM);renderQuest();},
  speed(){const s=speedMs();const n=s===450?250:s===250?800:450;localStorage.setItem("vsq_speed",n);renderQuest();},
  rules(){showRules();},
  menu(){modal(`<h2>Menu</h2><div class="grid" style="gap:8px"><button class="sec" data-act="tocompanykeep">Company (quest stays saved)</button><button class="sec" data-act="rules">How to play</button><button class="warn" data-act="abandon">Abandon quest (counts as defeat)</button><button data-act="closemodal">Close</button></div>`);},
@@ -1357,6 +1366,9 @@ const _onHex=onHex;
 onHex=function(c,r){if(UI.mode==="fight"){const h=selHero();const t=(UI.targets||[]).find(e=>e.c===c&&e.r===r);if(!t)return;UI.mode=null;UI.targets=[];fight(h,t,false);h.acted=true;afterHeroAction(h);return;}return _onHex(c,r);};
 
 /* ============================ BOOT ============================ */
+// taps from the 3D view arrive here, exactly like a tap on a 2D hex
+window.questTap=function(c,r){if(SCREEN!=="quest")return;onHex(c,r);if(UI.pendingThreat&&!$("modal").innerHTML)flushThreat();};
+window.onQ3DReady=function(){if(SCREEN==="quest")renderQuest();};
 function netPill(){const p=$("netpill");if(!p)return;const on=navigator.onLine;
  const sw=("serviceWorker" in navigator)&&navigator.serviceWorker.controller;
  p.textContent=sw?"Offline-ready":(on?"Online":"Offline");p.className="pill"+(sw?" ok":"");}
@@ -1367,5 +1379,6 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 netPill();
 if(!C)go("found");else if(S&&S.phase!=="over")go("company");else go("company");
 </script>
+<script src="quest3d.js" defer></script>
 </body>
 </html>
