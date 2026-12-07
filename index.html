@@ -125,7 +125,7 @@ table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text
    Unit data: the five original Void & Steel factions + Free Companies.
    All stats are first-pass placeholders from the design bible.
    ===================================================================== */
-const VERSION="0.5.0";
+const VERSION="0.5.1";
 const $=id=>document.getElementById(id);
 const d6=()=>1+(Math.random()*6|0);
 const rnd=n=>Math.random()*n|0;
@@ -1137,23 +1137,50 @@ function renderCompany(){
  </div>`;
  const ri=$("rulesInline");if(ri){showRules();ri.innerHTML=$("modal").querySelector(".rules").innerHTML;closeModal();}
  const imp=$("importf");if(imp)imp.onchange=importBackup;}
+/* ---- hero pool: one card builder + a search / faction / role filter shared by Found and Recruit ---- */
+function heroPoolCard(i,mode){const p=HERO_POOL[i];const u=unitDef(p.fid,p.unit);const f=FAC[p.fid];
+ const fake={name:"",fid:p.fid,unit:p.unit,lvl:1,skills:[FSKILL[p.fid][0]],gear:{},inj:{w:0,mv:0}};const st=heroStats(fake);
+ const chosen=UI.found||[];const on=mode==="found"&&chosen.includes(i);const off=mode==="found"&&!on&&chosen.length>=4;
+ const have=mode==="recruit"?C.heroes.filter(h=>h.fid===p.fid&&h.unit===p.unit).length:0;
+ const kind=bestW(u.wp,true)?(bestW(u.wp,false)?"ranged melee":"ranged"):"melee";
+ const q=[u.n,f.name,u.role,kind,wLine(st.rw),wLine(st.mw),...u.wp.map(w=>wLine(w)),...u.tr.map(t=>t.replace(":"," ")),SKILLS[FSKILL[p.fid][0]].n,...(p.fid==="vowguard"?Object.values(ORDERS).map(o=>o.n):[])].join(" ").toLowerCase();
+ return `<div class="card pick ${on?"on":""} ${off?"off":""}" data-act="${mode==="found"?"foundpick":"dorecruit"}" data-arg="${i}" data-hfid="${p.fid}" data-hrole="${u.role}" data-hq="${esc(q)}">
+  <div class="row" style="justify-content:space-between"><b><span class="dot" style="background:${f.col}"></span>${esc(u.n)}</b><span class="chip">${esc(u.role)}</span></div>
+  <div class="stat">${esc(f.name)}${have?` · <span style="color:var(--gold)">${have} in your company</span>`:""}</div><div class="small">Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+ · W ${st.wMax}</div><div class="small muted">${wLine(st.rw)}<br>${wLine(st.mw)}</div>
+  <div><span class="chip v">${esc(SKILLS[FSKILL[p.fid][0]].n)}</span>${u.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}</div></div>`;}
+function heroFilterBar(){const hf=UI.hf||(UI.hf={q:"",fid:"",role:""});
+ const facs=[...new Set(HERO_POOL.map(p=>p.fid))];
+ const chip=(act,val,label,cur,dot)=>`<button class="mini ${cur===val?"":"sec"}" data-act="${act}" data-arg="${val}">${dot?`<span class="dot" style="background:${dot}"></span>`:""}${esc(label)}</button>`;
+ return `<div class="card" style="padding:10px 12px;margin-bottom:12px;position:sticky;top:0;z-index:5">
+  <div class="row"><input id="hfq" type="search" placeholder="Search heroes, weapons, traits, skills…" value="${esc(hf.q)}" autocomplete="off" style="flex:1;min-width:200px">
+   <span class="small muted" id="hfcount"></span><button class="mini sec" data-act="hfclear" id="hfclear">Clear</button></div>
+  <div class="row" style="margin-top:8px;gap:6px">${chip("hfac","","All factions",hf.fid)}${facs.map(id=>chip("hfac",id,FAC[id].name,hf.fid,FAC[id].col)).join("")}</div>
+  <div class="row" style="margin-top:6px;gap:6px">${chip("hrole","","All roles",hf.role)}${["Command","Strike","Support"].map(r=>chip("hrole",r,r,hf.role)).join("")}</div></div>`;}
+function applyHeroFilter(){const hf=UI.hf||{q:"",fid:"",role:""};const words=hf.q.toLowerCase().split(/\s+/).filter(Boolean);let n=0,t=0;
+ for(const c of document.querySelectorAll("[data-hq]")){t++;
+   const ok=(!hf.fid||c.dataset.hfid===hf.fid)&&(!hf.role||c.dataset.hrole===hf.role)&&words.every(w=>c.dataset.hq.includes(w));
+   c.hidden=!ok;if(ok)n++;}
+ const ct=$("hfcount");if(ct)ct.textContent=n===t?`${t} heroes`:`${n} of ${t}`;
+ const em=$("hfempty");if(em)em.hidden=n>0;
+ const cl=$("hfclear");if(cl)cl.hidden=!(hf.q||hf.fid||hf.role);}
+function wireHeroFilter(){const q=$("hfq");if(q)q.oninput=()=>{UI.hf.q=q.value;applyHeroFilter();};applyHeroFilter();}
 function renderFound(){const chosen=UI.found||(UI.found=[]);
- const cards=HERO_POOL.map((p,i)=>{const u=unitDef(p.fid,p.unit);const f=FAC[p.fid];const on=chosen.includes(i);
-   const fake={name:"",fid:p.fid,unit:p.unit,lvl:1,skills:[FSKILL[p.fid][0]],gear:{},inj:{w:0,mv:0}};const st=heroStats(fake);
-   return `<div class="card pick ${on?"on":""} ${!on&&chosen.length>=4?"off":""}" data-act="foundpick" data-arg="${i}"><div class="row" style="justify-content:space-between"><b><span class="dot" style="background:${f.col}"></span>${esc(u.n)}</b><span class="chip">${esc(u.role)}</span></div>
-   <div class="stat">${esc(f.name)}</div><div class="small">Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+ · W ${st.wMax}</div><div class="small muted">${wLine(st.rw)}<br>${wLine(st.mw)}</div>
-   <div><span class="chip v">${esc(SKILLS[FSKILL[p.fid][0]].n)}</span>${u.tr.map(t=>`<span class="chip">${esc(t.replace(":"," "))}</span>`).join("")}</div></div>`;}).join("");
+ const cards=HERO_POOL.map((p,i)=>heroPoolCard(i,"found")).join("");
  $("screen").innerHTML=`<div class="wrap"><h2>Found your company</h2><div class="sub">Name your company and pick up to four starting heroes (at least two). Mixing factions is fine — this is a mercenary outfit. Each hero starts with their faction's signature skill. Vowguard heroes also pick an Order on the company screen.</div>
  <div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:220px"><label class="f">Company name</label><input id="coname" value="${esc(UI.coname||"The Black Bunny Irregulars")}" style="width:100%"></div>
  <button class="gold" data-act="found" ${chosen.length>=2?"":"disabled"} style="align-self:flex-end">Found company (${chosen.length}/4) ▶</button></div>
- <div class="grid g3">${cards}</div>
+ ${chosen.length?`<div class="small" style="margin:-4px 0 10px">Picked: ${chosen.map(i=>`<span class="chip g">${esc(HERO_POOL[i].unit)}</span>`).join("")}</div>`:""}
+ ${heroFilterBar()}
+ <div class="grid g3">${cards}</div><div class="sub" id="hfempty" hidden>No heroes match — try fewer words or clear the filters.</div>
  <div class="small muted" style="margin-top:10px"><b>Vowguard Orders:</b> ${Object.values(ORDERS).map(o=>`${esc(o.n)} (${esc(SKILLS[o.skill].n)})`).join(" · ")}</div>
  ${FACTIONS.map(f=>`<div class="small muted" style="margin-top:6px"><span class="dot" style="background:${f.col}"></span><b>${esc(f.name)}</b> — ${esc(f.tag)} Signature skills: ${FSKILL[f.id].map(s=>esc(SKILLS[s].n)+" ("+esc(SKILLS[s].d)+")").join("; ")}</div>`).join("")}
  <details><summary>Restore a backup instead</summary><div class="rules"><label class="sec mini" style="display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:8px;padding:6px 11px;color:var(--accent);font-family:var(--disp);font-weight:700;min-height:36px;cursor:pointer">Import backup (.json)<input type="file" id="importf" accept=".json,application/json" style="display:none"></label></div></details></div>`;
- const imp=$("importf");if(imp)imp.onchange=importBackup;}
-function renderRecruit(){const cards=HERO_POOL.map((p,i)=>{const u=unitDef(p.fid,p.unit);const f=FAC[p.fid];
-   return `<div class="card pick" data-act="dorecruit" data-arg="${i}"><b><span class="dot" style="background:${f.col}"></span>${esc(u.n)}</b><div class="stat">${esc(f.name)} · ${esc(u.role)}</div><div class="small muted">${u.wp.map(wLine).join("<br>")}</div></div>`;}).join("");
- $("screen").innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Recruit a hero · 20 Renown</h2><button class="sec" data-act="company">Cancel</button></div><div class="grid g3">${cards}</div></div>`;}
+ const imp=$("importf");if(imp)imp.onchange=importBackup;wireHeroFilter();}
+function renderRecruit(){const cards=HERO_POOL.map((p,i)=>heroPoolCard(i,"recruit")).join("");
+ $("screen").innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Recruit a hero · 20 Renown</h2><button class="sec" data-act="company">Cancel</button></div>
+ <div class="sub">You have ${C.renown} Renown and ${C.heroes.length}/8 heroes. Tap a hero to recruit them.</div>
+ ${heroFilterBar()}<div class="grid g3">${cards}</div><div class="sub" id="hfempty" hidden>No heroes match — try fewer words or clear the filters.</div></div>`;
+ wireHeroFilter();}
 function renderSetup(){if(UI.setup&&UI.setup.camp!=null)return renderCampSetup();const o=UI.setup||(UI.setup={heroes:C.heroes.filter(h=>!h.out&&!h.pending.length).slice(0,4).map(h=>h.hid),theme:"derelict",obj:"random",fac:"random",diff:"normal",size:"small"});
  const sel=(id,map,cur,extra)=>`<select data-act="setopt" data-arg="${id}" style="width:100%">${extra||""}${Object.keys(map).map(k=>`<option value="${k}" ${k===cur?"selected":""}>${esc(map[k].n||map[k].name)}</option>`).join("")}</select>`;
  const facMap=Object.fromEntries(FACTIONS.filter(f=>f.id!=="free").map(f=>[f.id,{n:f.name}]));
@@ -1347,6 +1374,9 @@ const ACT={
    if(v){const i=C.armory.indexOf(v);if(i>=0){C.armory.splice(i,1);h.gear[slot]=v;}}
    saveCo();renderCompany();},
  export(){exportBackup();},
+ hfac(a){UI.hf.fid=a||"";const y=window.scrollY;go(SCREEN);window.scrollTo(0,y);},
+ hrole(a){UI.hf.role=a||"";const y=window.scrollY;go(SCREEN);window.scrollTo(0,y);},
+ hfclear(){UI.hf={q:"",fid:"",role:""};go(SCREEN);},
  setorder(a,el){const h=C.heroes.find(x=>x.hid===a);if(!h)return;h.order=el.value;saveCo();renderCompany();},
  campstart(){const run=loadJ(KEY_RUN);campStart($("cpfac").value,$("cplen").value,$("cpdiff").value);renderCompany();},
  camplaunch(a){UI.setup={camp:+a,heroes:C.heroes.filter(h=>!h.out&&!h.pending.length).slice(0,4).map(h=>h.hid)};go("setup");},
