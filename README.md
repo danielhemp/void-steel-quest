@@ -37,3 +37,10 @@ Every attack rolls its dice on screen: **to hit**, then the target's **block** (
 - Tap the tray to skip the rolls in progress.
 - Side panel: **🎲 Dice** cycles Normal / Fast / Off; **🔊 Sound** toggles the dice clatter.
 - Enemy turns wait for their dice to finish, so you can watch each one land.
+
+## Home screen and saved companies (v0.7.0)
+The game opens on a welcome screen. From there you can resume your quest, open your company, start a new company, import a backup or read how to play. Tap **⌂ Home** (or the title) from any screen to get back to it.
+- **Start a new company** keeps your current one. It moves to *Saved companies* on the home screen, along with any quest in progress, and **Play ▶** switches back to it.
+- **Delete** removes a saved company for good, after a confirmation.
+- Export a backup covers the current company only. Switch to another company to back it up too.
+
