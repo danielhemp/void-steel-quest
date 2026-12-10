@@ -147,7 +147,7 @@ table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text
    Unit data: the five original Void & Steel factions + Free Companies.
    All stats are first-pass placeholders from the design bible.
    ===================================================================== */
-const VERSION="0.7.0";
+const VERSION="0.7.1";
 const $=id=>document.getElementById(id);
 const d6=()=>1+(Math.random()*6|0);
 const rnd=n=>Math.random()*n|0;
@@ -492,6 +492,11 @@ function regionOf(u){return regAt(u.c,u.r);}
 // Rolls every attack's dice on screen: hits, then the target's armour, then saves and Shock.
 // Lives outside #screen so re-renders never cut an animation short. Tap it to skip.
 const Dice=(()=>{
+ const HOLD={};   // unit key -> {n, w, down}: what the board shows while that unit's dice are still rolling
+ const ukey=u=>u.isHero?"h"+u.hid:u.id!=null?"e"+u.id:null;
+ function release(k){if(!k||!HOLD[k])return;if(--HOLD[k].n<=0)delete HOLD[k];redraw();}
+ function releaseAll(){let any=false;for(const k in HOLD){delete HOLD[k];any=true;}if(any)redraw();}
+ function redraw(){try{if(SCREEN==="quest"&&S)renderQuest();}catch(e){}}
  let q=[],busy=false,el=null,skip=false,skipAll=false,hideT=0,waiters=[],ac=null;
  const mode=()=>{try{return localStorage.getItem("vsq_dice")||"normal";}catch(e){return "normal";}};
  const soundOn=()=>{try{return localStorage.getItem("vsq_sound")!=="off";}catch(e){return true;}};
@@ -542,20 +547,23 @@ const Dice=(()=>{
    h+=`<div class="dt-res">${res}${grit}</div><div class="dt-skip">tap to skip</div>`;
    t.innerHTML=h;t.hidden=false;requestAnimationFrame(()=>t.classList.add("show"));
    for(const r of t.querySelectorAll(".dt-row")){r.classList.add("on");await rollRow(r,sp);await wait(160*sp);}
-   t.querySelector(".dt-res").classList.add("on");
+   t.querySelector(".dt-res").classList.add("on");release(rec.hold);rec.hold=null;
    await wait(skip?(q.length?0:120):750*sp);}
  async function run(){busy=true;clearTimeout(hideT);const t=tray();
    while(q.length){const rec=q.shift();skip=skipAll;await play(t,rec,q.length>1?0.5:1);}
-   busy=false;skip=false;skipAll=false;for(const f of waiters.splice(0))f();
+   busy=false;skip=false;skipAll=false;releaseAll();for(const f of waiters.splice(0))f();
    hideT=setTimeout(()=>{t.classList.remove("show");setTimeout(()=>{if(!busy)t.hidden=true;},300);},mode()==="fast"?1300:2400);}
  return {
-   add(rec){if(mode()==="off"||!rec)return;q.push(rec);if(q.length>6)q.splice(0,q.length-6);if(!busy)run();},
+   add(rec){if(mode()==="off"||!rec){if(rec)release(rec.hold);return;}q.push(rec);if(q.length>6)for(const r of q.splice(0,q.length-6))release(r.hold);if(!busy)run();},
+   hold(u){if(mode()==="off")return null;const k=ukey(u);if(!k)return null;if(HOLD[k])HOLD[k].n++;else HOLD[k]={n:1,w:u.w,down:!!u.down};return k;},
+   shown(u){const k=ukey(u),h=k&&HOLD[k];if(h)return {w:h.w,down:h.down,gone:h.w<=0&&!u.isHero};return {w:u.w,down:!!u.down,gone:!u.isHero&&u.w<=0};},
    idle(){return busy?new Promise(r=>waiters.push(r)):Promise.resolve();},
    on:()=>mode()!=="off", mode, soundOn,
    cycle(){const m=mode(),n=m==="normal"?"fast":m==="fast"?"off":"normal";try{localStorage.setItem("vsq_dice",n);}catch(e){}return n;},
    toggleSound(){const n=soundOn()?"off":"on";try{localStorage.setItem("vsq_sound",n);}catch(e){}return n;}
  };})();
 
+window.shownState=u=>Dice.shown(u);
 /* ============================ COMBAT ============================ */
 let LAST="";
 function log(t,cls){S.log.push([t,cls||""]);if(S.log.length>300)S.log.shift();}
@@ -613,6 +621,7 @@ function strike(a,d,w,o){
  let line=`${a.name} ${verb} ${d.name} [${w.n}] — need ${need}+: ${rolls.join(" ")} → ${hits.length} hit${hits.length!==1?"s":""}`;
  if(hits.length)line+=`, ${blocked} blocked`+(saved?`, ${saved} shrugged off`:"")+`, ${wounds} wound${wounds!==1?"s":""}`;
  const wasAlive=d.w>0;
+ rec.hold=Dice.hold(d);
  if(wounds>0)applyWounds(d,wounds,a);
  if(wasAlive&&d.w<=0)line+=d.isHero?" — DOWN!":" — destroyed";
  log(line,a.isHero?"":"th");
@@ -880,7 +889,7 @@ async function runEnemyPhase(){const g=++GEN;S.phase="enemy";UI={sel:null,mode:n
    if(!e||e.w<=0)continue;
    if(e.fresh){e.fresh=false;LAST=`${e.name} is still getting its bearings.`;UI.flash=e.id;renderQuest();await sleep(Math.min(250,speedMs()));continue;}
    LAST="";enemyAct(e);if(!LAST)LAST=`${e.name} ${e.moved?"advances":"holds position"}.`;UI.flash=e.id;saveRun();renderQuest();
-   if(!liveHeroes().length){endQuest(false,"All heroes have been taken out.");return;}
+   if(!liveHeroes().length){await Dice.idle();if(g!==GEN)return;endQuest(false,"All heroes have been taken out.");return;}
    if(S.phase==="over")return;
    if(Dice.on()){await Dice.idle();if(g!==GEN)return;await sleep(Math.min(250,speedMs()));}else await sleep(speedMs());}
  UI.flash=null;S.enemyIdx=0;endRound();}
@@ -947,7 +956,7 @@ function endQuest(win,why){if(S.phase==="over")return;GEN++;S.phase="over";
  C.history=C.history.slice(0,30);
  if(S.camp)campResolve(win,res);
  S.result=res;log(win?`VICTORY — ${why}`:`DEFEAT — ${why}`,"rd");
- saveCo();saveRun();renderQuest();setTimeout(()=>showDebrief(),600);}
+ saveCo();saveRun();renderQuest();Dice.idle().then(()=>setTimeout(()=>showDebrief(),600));}
 function skillChoices(h){const own=new Set(h.skills.concat(h.fid==="vowguard"?[ORDERS[h.order||"bastion"].skill]:[]));
  const pool=FSKILL[h.fid].concat(GENERAL).filter((s,i,a)=>a.indexOf(s)===i&&(s==="tough"||!own.has(s)));
  const fs=pool.filter(s=>FSKILL[h.fid].includes(s));
@@ -1055,23 +1064,23 @@ function renderBoard(){const M=S.site,m=4,Wu=M.Wd*DX+F/2+2*m,Hu=M.Ht*DY+Hh/2+2*m
  for(const k of tset){const [c,r]=k.split(",").map(Number);const [cx,cy]=ctr(c,r);
    s+=`<polygon points="${hexPts(cx,cy,Sr*0.97)}" fill="none" stroke="${UI.mode==="heal"||UI.mode==="order"?col.green:col.gold}" stroke-width="1.1" pointer-events="none"><animate attributeName="stroke-opacity" values="1;.4;1" dur="1.2s" repeatCount="indefinite"/></polygon>`;}
  // downed heroes
- for(const d of S.heroes){if(!d.down)continue;const [cx,cy]=ctr(d.c,d.r);
+ for(const d of S.heroes){if(!shownState(d).down)continue;const [cx,cy]=ctr(d.c,d.r);
    s+=mini(cx,cy,spriteFor(d.fid,d.unit),"#6b7178","#555",110,{op:.85})+`<text x="${cx}" y="${cy+1.8}" font-size="5" text-anchor="middle" fill="#ff8a7a" font-weight="800" pointer-events="none">✕</text>`;}
- const H=liveHeroes(),E=liveEnemies();
+ const H=S.heroes.filter(x=>!shownState(x).down),E=S.enemies.filter(e=>!shownState(e).gone);
  // enemies
  for(const e of E){const [cx,cy]=ctr(e.c,e.r);const fac=FAC[S.fac];
    const chg=h&&!UI.mode&&(e.id in UI.charge);
    if(chg)s+=`<polygon points="${hexPts(cx,cy,Sr*0.98)}" fill="#ff3a2a" fill-opacity=".12" stroke="#ff5a4a" stroke-width="1.1" stroke-dasharray="1.6 .9" pointer-events="none"/>`;
    s+=mini(cx,cy,spriteFor(S.fac,e.uname),fac.col,"#e0453a",faceAngle(e,H),{op:e.fresh?.7:1,flash:UI.flash===e.id,big:e.role==="Walker"});
    s+=`<text x="${cx+3.6}" y="${cy+4.6}" font-size="2.4" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none" style="paint-order:stroke" stroke="#000" stroke-width=".6">${e.id}</text>`;
-   s+=pips(cx,cy-6,e.w,e.wMax,"#ff9a8c");
+   s+=pips(cx,cy-6,shownState(e).w,e.wMax,"#ff9a8c");
    if(e.pinned)s+=`<text x="${cx+4.4}" y="${cy-2.6}" font-size="3" fill="#fff" pointer-events="none">⊘</text>`;
    if(S.vowMark===e.id)s+=`<polygon points="${hexPts(cx,cy,Sr*1.02)}" fill="none" stroke="${col.gold}" stroke-width=".9" pointer-events="none"/><text x="${cx-4.8}" y="${cy-2.4}" font-size="3.6" fill="${col.gold}" pointer-events="none">✠</text>`;}
  // heroes
  for(const x of H){const [cx,cy]=ctr(x.c,x.r);const sel=h&&h.hid===x.hid;
    s+=mini(cx,cy,spriteFor(x.fid,x.unit),FAC[x.fid].col,"#6fd3ff",faceAngle(x,E),{sel,op:x.done&&S.phase==="hero"?.6:1});
    s+=`<text x="${cx}" y="${cy+6.9}" font-size="2.5" text-anchor="middle" fill="#dff4ff" font-weight="800" pointer-events="none" style="paint-order:stroke" stroke="#000" stroke-width=".7">${esc(x.name)}</text>`;
-   s+=pips(cx,cy-6.2,x.w,x.wMax,"#8ff0a4");
+   s+=pips(cx,cy-6.2,shownState(x).w,x.wMax,"#8ff0a4");
    if(x.carry)s+=`<text x="${cx+4.4}" y="${cy-2.4}" font-size="4" fill="${col.gold}" pointer-events="none">${x.carry==="relic"?"✦":"☺"}</text>`;
    if(x.pinned)s+=`<text x="${cx-6.6}" y="${cy-2.4}" font-size="3" fill="#fff" pointer-events="none">⊘</text>`;}
  s+=`</g></svg>`;
@@ -1103,7 +1112,7 @@ function renderQuest(){if(!S)return;
  for(const x of S.heroes){const cls=["pc"];if(h&&h.hid===x.hid)cls.push("sel");if(x.done&&!x.down)cls.push("done");if(x.down)cls.push("down");
    const status=x.down?"Taken out":x.done?"Done":(x.moved?"Moved":"")+(x.acted?(x.moved?" · acted":"Acted"):"")||"Ready";
    side+=`<div class="${cls.join(" ")}" data-act="selhero" data-arg="${x.hid}"><div class="t"><b><span class="dot" style="background:${FAC[x.fid].col}"></span>${esc(x.name)}</b><span class="small muted">L${x.lvl} ${esc(x.unit)}</span></div>
-   <div class="row small" style="gap:4px 10px;margin-top:3px"><span>W <b>${x.w}</b>/${x.wMax}</span><span>Mv ${heroMoveAllowance(x)}</span><span>Sk ${x.sk}+</span><span>Ar ${x.ar}+</span>${x.pinned?'<span class="chip r">Pinned</span>':""}${x.carry?`<span class="chip g">${x.carry==="relic"?"Relic":"Crew"}</span>`:""}<span class="muted" style="margin-left:auto">${status}</span></div></div>`;}
+   <div class="row small" style="gap:4px 10px;margin-top:3px"><span>W <b>${shownState(x).w}</b>/${x.wMax}</span><span>Mv ${heroMoveAllowance(x)}</span><span>Sk ${x.sk}+</span><span>Ar ${x.ar}+</span>${x.pinned?'<span class="chip r">Pinned</span>':""}${x.carry?`<span class="chip g">${x.carry==="relic"?"Relic":"Crew"}</span>`:""}<span class="muted" style="margin-left:auto">${status}</span></div></div>`;}
  side+=`</div>`;
  side+=`<div class="prompt" id="prompt">${esc(promptText())}</div>`;
  side+=`<div class="acts" id="acts">${actionButtons()}</div>`;
