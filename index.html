@@ -125,7 +125,7 @@ table.st td,table.st th{border-bottom:1px solid var(--line);padding:4px 6px;text
    Unit data: the five original Void & Steel factions + Free Companies.
    All stats are first-pass placeholders from the design bible.
    ===================================================================== */
-const VERSION="0.5.1";
+const VERSION="0.5.2";
 const $=id=>document.getElementById(id);
 const d6=()=>1+(Math.random()*6|0);
 const rnd=n=>Math.random()*n|0;
@@ -284,6 +284,9 @@ const OBJ={
 };
 const DIFF={easy:{n:"Easy",m:0.7,iv:4,cap:9,ren:0},normal:{n:"Normal",m:1,iv:3,cap:12,ren:5},hard:{n:"Hard",m:1.35,iv:2,cap:16,ren:12}};
 const SIZES={small:{n:"Small (6 rooms)",g:[3,2],rounds:14,ren:0},medium:{n:"Medium (9 rooms)",g:[3,3],rounds:17,ren:5},large:{n:"Large (12 rooms)",g:[4,3],rounds:20,ren:10}};
+// round limit and threat timer for a mission, shown before you pick it
+function roundInfo(size,diff,theme,extraRounds,intel){const r=SIZES[size].rounds+(extraRounds||0);
+ const iv=Math.max(2,DIFF[diff].iv-(theme==="boarding"?1:0)+(intel?1:0));return {r,iv,txt:`${r} rounds · threat every ${iv}`};}
 const CARDS={
  patrol:{n:"Patrol",w:1,roles:["Line"],stance:"rush",t:"A patrol rounds the corner."},
  fireteam:{n:"Fire team",w:1.2,roles:["Line","Support"],stance:"hold",t:"They dig in and open fire."},
@@ -1190,7 +1193,8 @@ function renderSetup(){if(UI.setup&&UI.setup.camp!=null)return renderCampSetup()
   <div><label class="f">Objective</label>${sel("obj",OBJ,o.obj,`<option value="random" ${o.obj==="random"?"selected":""}>Random (drawn)</option>`)}<div class="small muted" style="margin-top:4px">${o.obj==="random"?"Drawn when the quest starts.":esc(OBJ[o.obj].d)}</div></div>
   <div><label class="f">Enemy</label>${sel("fac",facMap,o.fac,`<option value="random" ${o.fac==="random"?"selected":""}>Random faction</option>`)}</div>
   <div><label class="f">Difficulty</label>${sel("diff",DIFF,o.diff)}</div>
-  <div><label class="f">Size</label>${sel("size",SIZES,o.size)}</div>
+  <div><label class="f">Size</label><select data-act="setopt" data-arg="size" style="width:100%">${Object.keys(SIZES).map(k=>`<option value="${k}" ${k===o.size?"selected":""}>${esc(SIZES[k].n)} — ${SIZES[k].rounds} rounds</option>`).join("")}</select>
+   <div class="small muted" style="margin-top:4px">⏱ <b>${roundInfo(o.size,o.diff,o.theme).txt}</b>. Finish the objective before the last round ends or the team pulls out.</div></div>
  </div>
  <h3>Choose 2–4 heroes</h3><div class="grid g3">${C.heroes.map(h=>{const on=o.heroes.includes(h.hid);const off=h.out||h.pending.length;const st=heroStats(h);
    return `<div class="card pick ${on?"on":""} ${off?"off":""}" data-act="setpick" data-arg="${h.hid}"><b><span class="dot" style="background:${FAC[h.fid].col}"></span>${esc(h.name)}</b> <span class="chip g">L${h.lvl}</span><div class="stat">${esc(h.unit)}</div><div class="small">W ${st.wMax} · Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+</div>${h.out?`<div class="small" style="color:var(--red)">Recovering</div>`:""}${h.pending.length?`<div class="small" style="color:var(--gold)">Pick a skill first</div>`:""}</div>`;}).join("")}</div>
@@ -1271,6 +1275,7 @@ function campPanel(){const cp=C.camp;
    const cur=i===cp.ch;return `<span title="${l?esc(l.title):""}" style="display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin:2px;border:2px solid ${cur?"var(--gold)":"var(--line)"};background:${l?(l.win?"var(--green)":"var(--red)"):"transparent"};color:${l?"#0b1520":"var(--muted)"}">${l?(l.win?"✓":"✕"):(i===cp.k-1?"★":i+1)}</span>`;}).join("");
  const opt=(o,j)=>`<div class="card" style="background:var(--panel2);display:flex;flex-direction:column;gap:6px">
    <div class="row" style="justify-content:space-between"><b style="font-family:var(--disp);font-size:17px">${esc(o.title)}</b>${o.final?`<span class="chip r">Final mission</span>`:`<span class="chip">${o.size==="medium"?"Long · 45–60 min":"About 30 min"}</span>`}</div>
+   <div class="small"><span class="chip g">⏱ ${roundInfo(o.size,cp.diff,o.theme,o.final?2:0,cp.intelNext).txt}</span></div>
    <div class="small">${esc(o.brief)}</div>
    <div class="small muted">${esc(OBJ[o.obj].n)} · ${esc(THEMES[o.theme].n)} · ${esc(SIZES[o.size].n)}</div>
    ${o.reward?`<div class="small"><span class="chip g">Reward: ${esc(REWARDS[o.reward].n)}</span> ${esc(REWARDS[o.reward].d)}${o.size==="medium"?" Plus +20 Renown.":""}</div>`:`<div class="small"><span class="chip g">Reward: the campaign</span> +40 Renown bonus.</div>`}
@@ -1285,6 +1290,7 @@ function campPanel(){const cp=C.camp;
 function renderCampSetup(){const cp=C.camp,o=UI.setup,m=cp.opts[o.camp];
  $("screen").innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Mission ${cp.ch+1}/${cp.k}: ${esc(m.title)}</h2><button class="sec" data-act="company">◀ Company</button></div>
  <div class="card"><div>${esc(m.brief)}</div><div class="small muted" style="margin-top:6px">${esc(OBJ[m.obj].d)}</div>
+ <div style="margin-top:6px"><span class="chip g">⏱ ${roundInfo(m.size,cp.diff,m.theme,m.final?2:0,cp.intelNext).txt}</span> <span class="small muted">Finish before the last round ends or the mission fails.</span></div>
  <div class="small muted">${esc(THEMES[m.theme].n)} · ${esc(SIZES[m.size].n)} · vs ${esc(FAC[cp.fac].name)} · enemies ×${campMult()}${m.final?" · boss guards the objective":""}</div></div>
  <h3>Choose 2–4 heroes</h3><div class="grid g3">${C.heroes.map(h=>{const on=o.heroes.includes(h.hid);const off=h.out||h.pending.length;const st=heroStats(h);
    return `<div class="card pick ${on?"on":""} ${off?"off":""}" data-act="setpick" data-arg="${h.hid}"><b><span class="dot" style="background:${FAC[h.fid].col}"></span>${esc(h.name)}</b> <span class="chip g">L${h.lvl}</span><div class="stat">${esc(h.unit)}</div><div class="small">W ${st.wMax} · Mv ${st.mv} · Sk ${st.sk}+ · Ar ${st.ar}+</div>${h.out?`<div class="small" style="color:var(--red)">Recovering</div>`:""}${h.pending.length?`<div class="small" style="color:var(--gold)">Pick a skill first</div>`:""}</div>`;}).join("")}</div>
