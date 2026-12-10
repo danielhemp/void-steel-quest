@@ -31,3 +31,9 @@ A sixth faction: gene-forged knights in heavy plate — few, elite, and sworn to
 
 ## 3D view (v0.5.0)
 Tap **⬢ 3D view** under the map. The site is drawn as a tabletop: walls, crates, pillars, vents, the reactor core and the bridge console, with 3D miniatures for every hero and enemy. Drag to turn, two fingers to pan and zoom, tap a hex or figure to act exactly as on the 2D map, double-tap to look closer. **◎ Hero** centres on the selected hero; the camera follows enemies as they act. The choice is remembered.
+
+## Dice tray (v0.6.0)
+Every attack rolls its dice on screen: **to hit**, then the target's **block** (armour) roll, then any special saves (Regrowth, shields) and the **Grit** test against Shock. Colours: green = hit, gold = natural 6, grey = miss, blue = blocked/saved, red = wound, purple ⚡ = rending. ↻ marks a re-roll, ×N a burst weapon.
+- Tap the tray to skip the rolls in progress.
+- Side panel: **🎲 Dice** cycles Normal / Fast / Off; **🔊 Sound** toggles the dice clatter.
+- Enemy turns wait for their dice to finish, so you can watch each one land.
